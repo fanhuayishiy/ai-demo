@@ -59,6 +59,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/chongqing-8d-rain-box.webp"><img src="./assets/project-thumbnails/chongqing-8d-rain-box.webp" width="160" height="90" alt="重庆 8D 山城雨夜微缩沙盘 · CHONGQING 8D RAIN BOX"></a> | chongqing-8d-rain-box | 1:150 重庆 8D 三层立体剖面微缩沙盘：李子坝单轨穿楼、长江索道、巴渝吊脚楼老街与地下防空洞火锅（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/chongqing-8d-rain-box/dist/) | [README](./chongqing-8d-rain-box/README.md) |
 | <a href="./assets/project-thumbnails/temple-of-heaven-qiniandian.webp"><img src="./assets/project-thumbnails/temple-of-heaven-qiniandian.webp" width="160" height="90" alt="北京天坛 · 祈年殿"></a> | temple-of-heaven-qiniandian | 纯代码程序化复原三层蓝琉璃瓦曲面攒尖顶、二十八柱、斗拱彩绘与三层汉白玉台基，支持错峰爆炸拆解与重组（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/temple-of-heaven-qiniandian/dist/) | [README](./temple-of-heaven-qiniandian/README.md) |
 | <a href="./assets/project-thumbnails/horizon-05-helicopter.webp"><img src="./assets/project-thumbnails/horizon-05-helicopter.webp" width="160" height="90" alt="地平线 05 · 现代双发直升机"></a> | horizon-05-helicopter | 单文件离线 Three.js 程序化现代轻型双发直升机摄影棚展示，含五叶旋翼联动、真实贯通涵道尾桨、三种涂装与平稳悬停（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/horizon-05-helicopter/) | [README](./horizon-05-helicopter/README.md) |
+| <a href="./assets/project-thumbnails/interactive-koi-pond.webp"><img src="./assets/project-thumbnails/interactive-koi-pond.webp" width="160" height="90" alt="互动 3D 锦鲤池"></a> | interactive-koi-pond | 俯视视角清澈青绿水景，实时波动折射与池底动态焦散，支持点击或拖拽投放红白/昭和/黄金/白金 3D 锦鲤、降雨、可移动漩涡与 Web Audio 合成水声（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/interactive-koi-pond/dist/) | [README](./interactive-koi-pond/README.md) |
 
 ## 本地运行
 
@@ -295,6 +296,12 @@ LARGO 是一个可旋转视角的 88 键三角钢琴练习室，提供《小星�
 单文件自包含 Three.js + WebGL 现代轻型双发直升机交互式 3D 展示（灵感源自 H145）：程序化生成流线机身、齐平弧形有色玻璃与内部座舱、带进气/侧部百叶格栅与排气口的双发动机舱、含斜盘与变距连杆的五叶主旋翼，以及真实贯通开口的十叶涵道式尾旋翼。内置浅灰无缝摄影棚与圆形展示台，支持旋翼平滑启停与调速、悬停升空摆动与柔和着陆、自动环绕、多视角预设及冰川蓝白/救援橙/石墨色三种涂装。由 Gemini 4 Neon 生成。
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/horizon-05-helicopter/) · [README（含主生成提示原文）](./horizon-05-helicopter/README.md)
+
+## interactive-koi-pond — 互动 3D 锦鲤池
+
+Three.js + WebGL 2 全屏互动锦鲤池，双通道实时屏幕空间折射水面搭配域扭曲动态池底焦散、水底鱼影与 Beer-Lambert 景深过渡。底部半透明面板提供红白、昭和、黄金、白金四种程序化 3D 锦鲤（支持点击随机投放或拖拽精确定位落水，伴随水花、飞溅水滴、水面下陷与潜入气泡），并支持触控划水涟漪、降雨、可移动漩涡流场、平静、清空鱼池、录屏隐藏界面与 Web Audio 多层水声。由 Gemini 4 Neon 生成。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/interactive-koi-pond/dist/) · [README（含主生成提示原文）](./interactive-koi-pond/README.md)
 
 ---
 
