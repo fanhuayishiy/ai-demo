@@ -136,3 +136,35 @@ test('追加后的首页仍是可解析的 HTML，卡片带 badge cover 两个 c
   assert.match(home, /<a class="badge cover" href="\.\/sample-project\/index\.html">/u);
   assert.equal((home.match(/<div class="card">/gu) ?? []).length, readHomeProjects(home).length);
 });
+
+test('传入 model 时自动把 AI 模型信息体现到标签、简介和速览中且不重复拼接', () => {
+  const { homeHtml: home, readmeMd: readme } = appendProject({
+    homeHtml: fixtureHome,
+    readmeMd: fixtureReadme(true),
+    project: {
+      ...sample,
+      model: 'Gemini 4 Neon',
+      summary: '纯代码生成的三维建筑。',
+      desc: '展示三层琉璃瓦屋顶与交互爆炸拆解。',
+    },
+  });
+  assert.ok(home.includes('<div class="tag">TAG / GEMINI 4 NEON</div>'));
+  assert.ok(home.includes('<p>纯代码生成的三维建筑（Gemini 4 Neon 生成）。</p>'));
+  assert.ok(readme.includes('| sample-project | 纯代码生成的三维建筑（Gemini 4 Neon 生成）。 |'));
+  assert.ok(readme.includes('展示三层琉璃瓦屋顶与交互爆炸拆解。由 Gemini 4 Neon 生成。'));
+
+  // 文本已含模型名时不重复附加
+  const already = appendProject({
+    homeHtml: fixtureHome,
+    readmeMd: fixtureReadme(true),
+    project: {
+      ...sample,
+      tag: 'THREE.JS / GEMINI 4 NEON',
+      model: 'Gemini 4 Neon',
+      summary: '已注明（Gemini 4 Neon 生成）。',
+      desc: '由 Gemini 4 Neon (XHigh) 程序化生成。',
+    },
+  });
+  assert.equal((already.homeHtml.match(/GEMINI 4 NEON/gu) ?? []).length, 1);
+  assert.equal((already.readmeMd.match(/Gemini 4 Neon/gu) ?? []).length, 2);
+});

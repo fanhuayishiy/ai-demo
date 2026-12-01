@@ -73,6 +73,27 @@ function pagesUrl(dir, preview) {
   return `https://fanhuayishiy.github.io/ai-demo/${relative}`;
 }
 
+function includesModel(text, model) {
+  return text.toLowerCase().includes(model.toLowerCase());
+}
+
+function appendModelToTag(tag, model) {
+  if (!model || includesModel(tag, model)) return tag;
+  return `${tag} / ${model.toUpperCase()}`;
+}
+
+function appendModelToSummary(summary, model) {
+  if (!model || includesModel(summary, model)) return summary;
+  const suffix = `（${model} 生成）`;
+  return summary.endsWith('。') ? `${summary.slice(0, -1)}${suffix}。` : `${summary}${suffix}`;
+}
+
+function appendModelToDesc(desc, model) {
+  if (!model || includesModel(desc, model)) return desc;
+  const separator = /[。！？.!?]$/u.test(desc) ? '' : '。';
+  return `${desc}${separator}由 ${model} 生成。`;
+}
+
 function normalizeProject(project) {
   const dir = String(project.dir ?? '').trim();
   if (!/^[a-z0-9][a-z0-9-]*$/u.test(dir)) {
@@ -85,6 +106,7 @@ function normalizeProject(project) {
   for (const field of ['title', 'tag', 'summary', 'desc']) {
     if (!String(project[field] ?? '').trim()) throw new Error(`缺少字段 ${field}`);
   }
+  const model = project.model == null ? '' : String(project.model).trim();
   const screenshot = project.screenshot == null ? '' : String(project.screenshot).trim();
   if (screenshot) {
     const relative = screenshot.replace(/^\.\//u, '');
@@ -97,10 +119,11 @@ function normalizeProject(project) {
     dir,
     preview,
     screenshot,
+    model,
     title: String(project.title).trim(),
-    tag: String(project.tag).trim(),
-    summary: String(project.summary).trim(),
-    desc: String(project.desc).trim(),
+    tag: appendModelToTag(String(project.tag).trim(), model),
+    summary: appendModelToSummary(String(project.summary).trim(), model),
+    desc: appendModelToDesc(String(project.desc).trim(), model),
     pages: pagesUrl(dir, preview),
   };
 }
@@ -205,13 +228,16 @@ async function main() {
   const readmePath = path.join(root, 'README.md');
 
   if (!args.dir) {
-    console.error('用法：npm run add:project -- --dir <目录名> --title <标题> --tag <标签> --summary <一句话简介> --desc <2-4 句速览> --screenshot ./assets/project-thumbnails/dir.webp [--preview ./dir/index.html] [--dry-run]');
+    console.error('用法：npm run add:project -- --dir <目录名> --title <标题> --tag <标签> --model <AI 模型> --summary <一句话简介> --desc <2-4 句速览> --screenshot ./assets/project-thumbnails/dir.webp [--preview ./dir/index.html] [--dry-run]');
     process.exitCode = 2;
     return;
   }
 
   const project = normalizeProject(args);
   const screenshot = await validateProjectScreenshot({ root, dir: project.dir, screenshot: project.screenshot });
+  if (!project.model) {
+    throw new Error('缺少 AI 模型信息：正式收录必须传入 --model "<AI 模型名称>"（见 AGENTS.md）');
+  }
   const result = appendProject({
     homeHtml: await readFile(homePath, 'utf8'),
     readmeMd: await readFile(readmePath, 'utf8'),
@@ -220,6 +246,7 @@ async function main() {
 
   if (args.dryRun) {
     console.log(`将追加项目：${result.project.dir}`);
+    console.log(`  模型：${result.project.model}`);
     console.log(`  预览：${result.project.pages}`);
     console.log('（dry-run，未写入任何文件）');
     return;

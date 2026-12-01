@@ -57,6 +57,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/offroad-expedition-4x4.webp"><img src="./assets/project-thumbnails/offroad-expedition-4x4.webp" width="160" height="90" alt="荒野行者 · 复古四驱探险车"></a> | offroad-expedition-4x4 | 复古越野 4×4 三维探险车，含可开合车门、风化车漆、车顶装备与可查看的底盘。 | [在线](https://fanhuayishiy.github.io/ai-demo/offroad-expedition-4x4/) | [README](./offroad-expedition-4x4/README.md) |
 | <a href="./assets/project-thumbnails/agras-t50-teardown.webp"><img src="./assets/project-thumbnails/agras-t50-teardown.webp" width="160" height="90" alt="DJI AGRAS T50 · 农业无人机 3D 拆解与飞行"></a> | agras-t50-teardown | 交互拆解大疆 T50 的八组部件，观看从起飞、前进、双喷头撒药到降落的一程飞行。 | [在线](https://fanhuayishiy.github.io/ai-demo/agras-t50-teardown/dist/) | [README](./agras-t50-teardown/README.md) |
 | <a href="./assets/project-thumbnails/chongqing-8d-rain-box.webp"><img src="./assets/project-thumbnails/chongqing-8d-rain-box.webp" width="160" height="90" alt="重庆 8D 山城雨夜微缩沙盘 · CHONGQING 8D RAIN BOX"></a> | chongqing-8d-rain-box | 1:150 重庆 8D 三层立体剖面微缩沙盘：李子坝单轨穿楼、长江索道、巴渝吊脚楼老街与地下防空洞火锅（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/chongqing-8d-rain-box/dist/) | [README](./chongqing-8d-rain-box/README.md) |
+| <a href="./assets/project-thumbnails/temple-of-heaven-qiniandian.webp"><img src="./assets/project-thumbnails/temple-of-heaven-qiniandian.webp" width="160" height="90" alt="北京天坛 · 祈年殿"></a> | temple-of-heaven-qiniandian | 纯代码程序化复原三层蓝琉璃瓦曲面攒尖顶、二十八柱、斗拱彩绘与三层汉白玉台基，支持错峰爆炸拆解与重组（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/temple-of-heaven-qiniandian/dist/) | [README](./temple-of-heaven-qiniandian/README.md) |
 
 ## 本地运行
 
@@ -282,11 +283,17 @@ LARGO 是一个可旋转视角的 88 键三角钢琴练习室，提供《小星�
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/chongqing-8d-rain-box/dist/) · [README（含主生成提示原文）](./chongqing-8d-rain-box/README.md)
 
+## temple-of-heaven-qiniandian — 北京天坛 · 祈年殿
+
+全程序化 TypeScript + Three.js 北京天坛祈年殿三维复原：包含清式举折曲线与微翘屋檐的三层霁蓝琉璃瓦顶、鎏金宝顶、二十八柱、三层斗拱与蓝绿金和玺彩画，以及配丹陛石阶与栏杆望柱的三层汉白玉祈谷台基。支持北京晴空、软阴影、GTAO 环境遮蔽、自动环绕与按层次错峰的爆炸拆解／精确重组动画。由 Gemini 4 Neon (XHigh) 程序化生成，零外部模型依赖。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/temple-of-heaven-qiniandian/dist/) · [README（含主生成提示原文）](./temple-of-heaven-qiniandian/README.md)
+
 ---
 
 ## 新增项目
 
-先阅读 [AGENTS.md](./AGENTS.md)，准备独立项目目录、项目 README 和实际运行截图，再使用 `npm run add:project` 追加到末尾。截图必须是 640×360 的静态 WebP，大于 1000 且小于 80000 字节。
+先阅读 [AGENTS.md](./AGENTS.md)，准备独立项目目录、项目 README（含 `## 生成模型信息` 与 `## 主生成提示（原文）`）和实际运行截图，再使用 `npm run add:project`（必填 `--model` 与 `--screenshot`）追加到末尾。截图必须是 640×360 的静态 WebP，大于 1000 且小于 80000 字节。
 
 [追加命令与参数](./docs/maintaining.md#用脚本追加推荐) · [部署与本地验证](./docs/maintaining.md#预览页统一-github-入口与自动发布) · [截图分享](./docs/maintaining.md#截图分享) · [访问量与隐私](./docs/maintaining.md#本页访问量与隐私)
 
