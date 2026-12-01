@@ -60,6 +60,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/temple-of-heaven-qiniandian.webp"><img src="./assets/project-thumbnails/temple-of-heaven-qiniandian.webp" width="160" height="90" alt="北京天坛 · 祈年殿"></a> | temple-of-heaven-qiniandian | 纯代码程序化复原三层蓝琉璃瓦曲面攒尖顶、二十八柱、斗拱彩绘与三层汉白玉台基，支持错峰爆炸拆解与重组（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/temple-of-heaven-qiniandian/dist/) | [README](./temple-of-heaven-qiniandian/README.md) |
 | <a href="./assets/project-thumbnails/horizon-05-helicopter.webp"><img src="./assets/project-thumbnails/horizon-05-helicopter.webp" width="160" height="90" alt="地平线 05 · 现代双发直升机"></a> | horizon-05-helicopter | 单文件离线 Three.js 程序化现代轻型双发直升机摄影棚展示，含五叶旋翼联动、真实贯通涵道尾桨、三种涂装与平稳悬停（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/horizon-05-helicopter/) | [README](./horizon-05-helicopter/README.md) |
 | <a href="./assets/project-thumbnails/interactive-koi-pond.webp"><img src="./assets/project-thumbnails/interactive-koi-pond.webp" width="160" height="90" alt="互动 3D 锦鲤池"></a> | interactive-koi-pond | 俯视视角清澈青绿水景，实时波动折射与池底动态焦散，支持点击或拖拽投放红白/昭和/黄金/白金 3D 锦鲤、降雨、可移动漩涡与 Web Audio 合成水声（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/interactive-koi-pond/dist/) | [README](./interactive-koi-pond/README.md) |
+| <a href="./assets/project-thumbnails/wonderlight-voxel-park.webp"><img src="./assets/project-thumbnails/wonderlight-voxel-park.webp" width="160" height="90" alt="奇光乐园 · 浮空岛像素风游乐园"></a> | wonderlight-voxel-park | 单文件离线 Three.js 浮空岛体素游乐园，含五座重力与联动动态游乐设施、昼夜黄昏灯光、烟花音效与高精度像素渲染（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/wonderlight-voxel-park/) | [README](./wonderlight-voxel-park/README.md) |
 
 ## 本地运行
 
@@ -302,6 +303,12 @@ LARGO 是一个可旋转视角的 88 键三角钢琴练习室，提供《小星�
 Three.js + WebGL 2 全屏互动锦鲤池，双通道实时屏幕空间折射水面搭配域扭曲动态池底焦散、水底鱼影与 Beer-Lambert 景深过渡。底部半透明面板提供红白、昭和、黄金、白金四种程序化 3D 锦鲤（支持点击随机投放或拖拽精确定位落水，伴随水花、飞溅水滴、水面下陷与潜入气泡），并支持触控划水涟漪、降雨、可移动漩涡流场、平静、清空鱼池、录屏隐藏界面与 Web Audio 多层水声。由 Gemini 4 Neon 生成。
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/interactive-koi-pond/dist/) · [README（含主生成提示原文）](./interactive-koi-pond/README.md)
+
+## wonderlight-voxel-park — 奇光乐园 · 浮空岛像素风游乐园
+
+使用 Three.js 在单个可离线 HTML 文件中构建的浮空岛 3D 像素风游乐园「奇光乐园」。园区包含重力五节过山车、十二吊舱摩天轮、条纹顶棚旋转木马、双轴旋转茶杯与摇摆海盗船，以及中文像素招牌入口、餐饮摊位、灯笼气球、漫步与排队游客，支持正交视角聚焦、跟车视角、昼夜黄昏灯光切换、彩色烟花与纯净录制模式。由 Gemini 4 Neon 生成。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/wonderlight-voxel-park/) · [README（含主生成提示原文）](./wonderlight-voxel-park/README.md)
 
 ---
 
