@@ -261,96 +261,16 @@ test('README lists the same projects in the same order, newest last', () => {
   }
 });
 
-test('README puts the newest overview immediately before the contribution instructions', () => {
+test('root README omits redundant overview sections while keeping table links to every project README', () => {
+  assert.equal(readme.includes('## 项目速览'), false);
   const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const contributionIndex = headings.indexOf('## 新增项目');
-  assert.ok(contributionIndex > 0);
-  assert.equal(headings[contributionIndex - 1], `## cologne-cathedral — ${cologneCathedralTitle}`);
-  assert.equal(headings[contributionIndex - 2], `## air-mail-skyship — ${airMailTitle}`);
-  assert.equal(headings[contributionIndex - 3], `## hongqiao-chunshi — ${hongqiaoTitle}`);
-  assert.equal(headings[contributionIndex - 4], `## genshin-celestia — ${celestiaTitle}`);
-  assert.equal(headings[contributionIndex - 5], `## offshore-marine-ranch — ${marineRanchTitle}`);
-  assert.equal(headings[contributionIndex - 6], `## sunset-cliff-rv-diorama — ${sunsetCliffRvTitle}`);
-  assert.equal(headings[contributionIndex - 7], `## style-collector-suitcase — ${suitcaseTitle}`);
-  assert.equal(headings[contributionIndex - 8], `## wonderlight-voxel-park — ${wonderlightTitle}`);
-  assert.equal(headings[contributionIndex - 9], `## interactive-koi-pond — ${koiPondTitle}`);
-  assert.equal(headings[contributionIndex - 10], `## horizon-05-helicopter — ${horizonTitle}`);
-  assert.equal(headings[contributionIndex - 11], `## temple-of-heaven-qiniandian — ${qiniandianTitle}`);
-  assert.equal(headings[contributionIndex - 12], `## chongqing-8d-rain-box — ${chongqingTitle}`);
-  assert.equal(headings[contributionIndex - 13], `## agras-t50-teardown — ${agrasTitle}`);
-  assert.equal(headings[contributionIndex - 14], `## offroad-expedition-4x4 — ${offroadTitle}`);
-  assert.equal(headings[contributionIndex - 15], `## molten-salt-tower — ${moltenTitle}`);
-  assert.equal(headings[contributionIndex - 16], `## data-center-dashboard — ${dataCenterTitle}`);
-  assert.equal(headings[contributionIndex - 17], `## starship-atlas — ${starshipTitle}`);
-  assert.ok(headings[contributionIndex - 18].startsWith('## tyrant-rex '));
-  assert.ok(headings[contributionIndex - 19].startsWith('## spider-teardown '));
-  assert.ok(headings[contributionIndex - 20].startsWith('## smart-traffic-intersection '));
-  assert.ok(headings[contributionIndex - 21].startsWith('## largo-piano '));
-  assert.ok(headings[contributionIndex - 22].startsWith('## steel-tide-shipyard '));
-  const moltenStart = readme.indexOf('## molten-salt-tower ');
-  const moltenOverview = readme.slice(moltenStart, readme.indexOf('## 新增项目', moltenStart));
-  assert.ok(moltenOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/molten-salt-tower/)'));
-  assert.ok(moltenOverview.includes('[README（含主生成提示原文）](./molten-salt-tower/README.md)'));
-  const dataCenterStart = readme.indexOf('## data-center-dashboard ');
-  const dataCenterOverview = readme.slice(dataCenterStart, moltenStart);
-  assert.ok(dataCenterOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/data-center-dashboard/)'));
-  assert.ok(dataCenterOverview.includes('[README（含主生成提示原文）](./data-center-dashboard/README.md)'));
-  const starshipStart = readme.indexOf('## starship-atlas ');
-  const starshipOverview = readme.slice(starshipStart, dataCenterStart);
-  assert.ok(starshipOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/starship-atlas/dist/)'));
-  assert.ok(starshipOverview.includes('[README（含主生成提示原文）](./starship-atlas/README.md)'));
-  const rexStart = readme.indexOf('## tyrant-rex ');
-  const rexOverview = readme.slice(rexStart, starshipStart);
-  assert.ok(rexOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/tyrant-rex/dist/)'));
-  assert.ok(rexOverview.includes('[README（含主生成提示原文）](./tyrant-rex/README.md)'));
-  const spiderStart = readme.indexOf('## spider-teardown ');
-  const spiderOverview = readme.slice(spiderStart, rexStart);
-  for (const concept of ['八条尖足', '胫节', '爆炸拆解']) assert.ok(spiderOverview.includes(concept));
-  assert.ok(spiderOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/spider-teardown/dist/)'));
-  assert.ok(spiderOverview.includes('[README（含主生成提示原文）](./spider-teardown/README.md)'));
-  const trafficStart = readme.indexOf('## smart-traffic-intersection ');
-  const trafficOverview = readme.slice(trafficStart, spiderStart);
-  for (const concept of ['调整绿灯', '行人过街', '并行', '倒计时']) assert.ok(trafficOverview.includes(concept));
-  assert.ok(trafficOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/smart-traffic-intersection/dist/)'));
-  assert.ok(trafficOverview.includes('[README（含主生成提示原文）](./smart-traffic-intersection/README.md)'));
-  const overviewStart = readme.indexOf('## largo-piano ');
-  const overview = readme.slice(overviewStart, trafficStart);
-  for (const concept of ['88 键', '提前展示', '全曲进度', '小星星', '欢乐颂']) assert.ok(overview.includes(concept));
-  assert.ok(overview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/largo-piano/)'));
-  assert.ok(overview.includes('[README（含主生成提示原文）](./largo-piano/README.md)'));
-  const shipyardStart = readme.indexOf('## steel-tide-shipyard ');
-  const shipyardOverview = readme.slice(shipyardStart, readme.indexOf('## largo-piano ', shipyardStart));
-  for (const concept of ['B-07', '注水出坞', '昼夜循环', '离线']) assert.ok(shipyardOverview.includes(concept));
-  assert.ok(shipyardOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/steel-tide-shipyard/dist/)'));
-  assert.ok(shipyardOverview.includes('[README（含主生成提示原文）](./steel-tide-shipyard/README.md)'));
-});
-
-test('README retains the town overview directly before the shipyard', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const townIndex = headings.findIndex(heading => heading.startsWith('## songfeng-town '));
-  assert.ok(headings[townIndex + 1].startsWith('## steel-tide-shipyard '));
-  assert.ok(headings[townIndex - 1].startsWith('## sagrada-familia '));
-  const overviewStart = readme.indexOf('## songfeng-town ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## steel-tide-shipyard ', overviewStart));
-  assert.match(overview, /WASD/u);
-  assert.match(overview, /按 E 互动/u);
-  assert.match(overview, /模型全部程序生成/u);
-  assert.ok(overview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/songfeng-town/dist/)'));
-  assert.ok(overview.includes('[README（含主生成提示原文）](./songfeng-town/README.md)'));
-});
-
-test('README retains the basilica overview directly before the town', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const basilicaIndex = headings.findIndex(heading => heading.startsWith('## sagrada-familia '));
-  assert.ok(headings[basilicaIndex + 1].startsWith('## songfeng-town '));
-  assert.ok(headings[basilicaIndex - 1].startsWith('## cyber-rain-district '));
-  const overviewStart = readme.indexOf('## sagrada-familia ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## songfeng-town ', overviewStart));
-  assert.match(overview, /1882—2026/u);
-  assert.match(overview, /蓝调夜景/u);
-  assert.match(overview, /18 塔规划全貌/u);
-  assert.ok(overview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/sagrada-familia/)'));
-  assert.ok(overview.includes('[README（含主生成提示原文）](./sagrada-familia/README.md)'));
+  assert.deepEqual(headings, ['## 关注风花AI实验室', '## 项目列表', '## 本地运行', '## 新增项目']);
+  const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\| [a-z][\w-]+ \|/u.test(line));
+  assert.equal(rows.length, existingPreviews.length + appendedPreviews.length);
+  for (const row of rows) {
+    const project = /\| ([a-z][\w-]+) \|/u.exec(row)[1];
+    assert.ok(row.includes(`[README](./${project}/README.md)`), `${project} row must link to its own README`);
+  }
 });
 
 test('town publication includes the original request and real local static assets', () => {
@@ -365,75 +285,6 @@ test('town publication includes the original request and real local static asset
     assert.ok(readFileSync(new URL(`../songfeng-town/dist/${match[1]}`, import.meta.url)).length > 100);
   }
   assert.doesNotMatch(entry, /src="https?:/u);
-});
-
-test('README retains the rain district overview directly before the basilica', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const rainIndex = headings.findIndex(heading => heading.startsWith('## cyber-rain-district '));
-  assert.ok(rainIndex > 0);
-  assert.ok(headings[rainIndex + 1].startsWith('## sagrada-familia '));
-  assert.ok(headings[rainIndex - 1].startsWith('## atelier-104 '));
-  const overviewStart = readme.indexOf('## cyber-rain-district ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## sagrada-familia ', overviewStart));
-  assert.match(overview, /WebGL 2/u);
-  assert.match(overview, /积水倒影/u);
-  assert.match(overview, /\[在线预览\]\(https:\/\/fanhuayishiy\.github\.io\/ai-demo\/cyber-rain-district\/\)/u);
-  assert.ok(overview.includes('[README（含主生成提示原文）](./cyber-rain-district/README.md)'));
-});
-
-test('README retains the keyboard overview directly before the rain district', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const rainIndex = headings.findIndex(heading => heading.startsWith('## cyber-rain-district '));
-  assert.ok(rainIndex > 0);
-  assert.ok(headings[rainIndex - 1].startsWith('## atelier-104 '));
-  assert.ok(headings[rainIndex - 2].startsWith('## miniature-port '));
-  const overviewStart = readme.indexOf('## atelier-104 ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## cyber-rain-district ', overviewStart));
-  assert.match(overview, /104 键模型/u);
-  assert.match(overview, /检测真实键盘/u);
-  assert.match(overview, /\[在线预览\]\(https:\/\/fanhuayishiy\.github\.io\/ai-demo\/atelier-104\/dist\/\)/u);
-  assert.ok(overview.includes('[README（含主生成提示原文）](./atelier-104/README.md)'));
-});
-
-test('README keeps the previous newest overview intact directly before the new one', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const cubeIndex = headings.findIndex(heading => heading.startsWith('## rubiks-cube-lab '));
-  assert.ok(cubeIndex > 0);
-  assert.ok(headings[cubeIndex + 1].startsWith('## miniature-port '));
-  const overviewStart = readme.indexOf('## rubiks-cube-lab ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## miniature-port ', overviewStart));
-  assert.match(overview, /魔方|CUBE|LAB/u);
-  assert.match(overview, /\[在线预览\]\(https:\/\/fanhuayishiy\.github\.io\/ai-demo\/rubiks-cube-lab\/\)/u);
-  assert.ok(overview.includes('[README（含主生成提示原文）](./rubiks-cube-lab/README.md)'));
-});
-
-test('README keeps the Roadster overview directly before the Ocean overview', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const roadsterIndex = headings.findIndex(heading => heading.startsWith('## roadster-escape-toll '));
-  assert.ok(roadsterIndex > 0);
-  assert.ok(headings[roadsterIndex + 1].startsWith('## ocean-shallows '));
-  const overviewStart = readme.indexOf('## roadster-escape-toll ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## ocean-shallows ', overviewStart));
-  assert.match(overview, /冷气推进器/u);
-  assert.match(overview, /按高度返还冷气/u);
-  assert.match(overview, /空中翻滚/u);
-  assert.doesNotMatch(overview, /烧完不补/u);
-  assert.match(overview, /车模参考官方渲染图制作/u);
-  assert.doesNotMatch(overview, /1:1/u);
-  assert.ok(overview.includes('(./roadster-escape-toll/docs/official-render-compare.png)'));
-});
-
-test('README keeps the FIRELINK overview directly before the Roadster overview', () => {
-  const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
-  const fireIndex = headings.indexOf('## modular-fire-response — FIRELINK 分布式智能消防');
-  assert.ok(fireIndex > 0);
-  assert.ok(headings[fireIndex + 1].startsWith('## roadster-escape-toll '));
-  const overviewStart = readme.indexOf('## modular-fire-response ');
-  const overview = readme.slice(overviewStart, readme.indexOf('## roadster-escape-toll ', overviewStart));
-  assert.match(overview, /概念/u);
-  assert.match(overview, /重载无人机物资投送/u);
-  assert.match(overview, /不用于实际救援决策/u);
-  assert.ok(overview.includes('(./modular-fire-response/docs/RECREATE_PROMPT.zh-CN.md)'));
 });
 
 test('new project README declares the original prompt unverifiable and supplies a separate reproduction prompt', () => {
@@ -648,4 +499,20 @@ test('air-mail-skyship publication records AI model info, verbatim prompt, and z
   assert.ok(tagText.includes('GEMINI 4 NEON'), 'Air Mail card tag must include AI model info');
   const cardDesc = text(cardNodes.find(node => node.tagName === 'p'));
   assert.ok(cardDesc.includes('Gemini 4 Neon'), 'Air Mail card summary must include AI model info');
+});
+
+test('cologne-cathedral publication records AI model info, verbatim prompt, and single-file HTML', () => {
+  const projectReadme = readFileSync(new URL('../cologne-cathedral/README.md', import.meta.url), 'utf8');
+  const entry = readFileSync(new URL('../cologne-cathedral/index.html', import.meta.url), 'utf8');
+  assert.match(projectReadme, /## 生成模型信息/u);
+  assert.ok(projectReadme.includes('Gemini 4 Neon'));
+  assert.match(projectReadme, /## 主生成提示（原文）/u);
+  assert.ok(projectReadme.includes('科隆大教堂'));
+  assert.ok(entry.length > 50000);
+
+  const cardNodes = cardByTitle(cologneCathedralTitle);
+  const tagText = text(cardNodes.find(node => hasClass(node, 'tag')));
+  assert.ok(tagText.includes('GEMINI 4 NEON'), 'Cologne Cathedral card tag must include AI model info');
+  const cardDesc = text(cardNodes.find(node => node.tagName === 'p'));
+  assert.ok(cardDesc.includes('Gemini 4 Neon'), 'Cologne Cathedral card summary must include AI model info');
 });

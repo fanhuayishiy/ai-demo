@@ -8,17 +8,16 @@ import { validateProjectScreenshot } from './project-screenshot.mjs';
  * 新项目一律追加到「最后一位」。
  *
  * 首页卡片顺序就是发布顺序（prepare-pages 按卡片顺序发现预览），
- * 所以只要把新卡片插到 .grid 的最后一个子元素之后，
- * 预览、索引表格、详情段落三处就自动保持同一个顺序。
+ * 所以只要把新卡片插到 .grid 的最后一个子元素之后、表格行插到「项目列表」末尾，
+ * 两处索引就自动保持同一个顺序（各项目的详细说明集中放在自己的 README.md 中）。
  *
- * 这里刻意不提供「插到第 N 位」的能力：允许插队就会让三处顺序漂移，
+ * 这里刻意不提供「插到第 N 位」的能力：允许插队就会让两处顺序漂移，
  * 而这正是过去需要人工核对的原因。
  */
 
 const GRID_CLASS = 'grid';
 const TABLE_HEADER = '| 项目 | 一句话简介 | 预览 | 详细文档 |';
 const SCREENSHOT_TABLE_HEADER = '| 截图 | 项目 | 一句话简介 | 预览 | 详细文档 |';
-const NEW_PROJECT_HEADING = '## 新增项目';
 
 const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n');
 const isProjectTableHeader = (line) => [TABLE_HEADER, SCREENSHOT_TABLE_HEADER].includes(line.trim());
@@ -88,12 +87,6 @@ function appendModelToSummary(summary, model) {
   return summary.endsWith('。') ? `${summary.slice(0, -1)}${suffix}。` : `${summary}${suffix}`;
 }
 
-function appendModelToDesc(desc, model) {
-  if (!model || includesModel(desc, model)) return desc;
-  const separator = /[。！？.!?]$/u.test(desc) ? '' : '。';
-  return `${desc}${separator}由 ${model} 生成。`;
-}
-
 function normalizeProject(project) {
   const dir = String(project.dir ?? '').trim();
   if (!/^[a-z0-9][a-z0-9-]*$/u.test(dir)) {
@@ -103,7 +96,7 @@ function normalizeProject(project) {
   if (!preview.startsWith(`./${dir}/`) || !/\.html$/iu.test(preview)) {
     throw new Error(`预览路径必须指向本项目内的 HTML：${JSON.stringify(preview)}`);
   }
-  for (const field of ['title', 'tag', 'summary', 'desc']) {
+  for (const field of ['title', 'tag', 'summary']) {
     if (!String(project[field] ?? '').trim()) throw new Error(`缺少字段 ${field}`);
   }
   const model = project.model == null ? '' : String(project.model).trim();
@@ -123,7 +116,6 @@ function normalizeProject(project) {
     title: String(project.title).trim(),
     tag: appendModelToTag(String(project.tag).trim(), model),
     summary: appendModelToSummary(String(project.summary).trim(), model),
-    desc: appendModelToDesc(String(project.desc).trim(), model),
     pages: pagesUrl(dir, preview),
   };
 }
@@ -148,16 +140,6 @@ function tableRow(p, withScreenshot) {
     ? `<a href="${escapeHtml(p.screenshot)}"><img src="${escapeHtml(p.screenshot)}" width="160" height="90" alt="${escapeHtml(p.title)}"></a>`
     : '待补截图';
   return `| ${withScreenshot ? `${shot} | ` : ''}${p.dir} | ${p.summary} | [在线](${p.pages}) | [README](./${p.dir}/README.md) |`;
-}
-
-function detailSection(p, eol) {
-  return [
-    `## ${p.dir} — ${p.title}`,
-    '',
-    p.desc,
-    '',
-    `[在线预览](${p.pages}) · [README（含主生成提示原文）](./${p.dir}/README.md)`,
-  ].join(eol);
 }
 
 /** 把卡片插到 .grid 的末尾（即最后一个子元素之后）。 */
@@ -187,15 +169,6 @@ function appendTableRow(markdown, project) {
   return lines.join(eol);
 }
 
-/** 把详情段落插到「## 新增项目」说明之前。 */
-function appendDetail(markdown, section) {
-  const eol = eolOf(markdown);
-  const marker = `${eol}---${eol}${eol}${NEW_PROJECT_HEADING}`;
-  const at = markdown.indexOf(marker);
-  if (at < 0) throw new Error(`README 缺少「${NEW_PROJECT_HEADING}」小节`);
-  return markdown.slice(0, at) + eol + section + eol + markdown.slice(at);
-}
-
 /** 纯函数：返回追加后的首页与 README 文本。 */
 export function appendProject({ homeHtml, readmeMd, project }) {
   const p = normalizeProject(project);
@@ -205,7 +178,7 @@ export function appendProject({ homeHtml, readmeMd, project }) {
     throw new Error(`项目 ${p.dir} 已存在；新项目只能追加，不能重复`);
   }
   const home = appendCard(homeHtml, cardHtml(p, eolOf(homeHtml)), eolOf(homeHtml));
-  const readme = appendDetail(appendTableRow(readmeMd, p), detailSection(p, eolOf(readmeMd)));
+  const readme = appendTableRow(readmeMd, p);
   return { homeHtml: home, readmeMd: readme, project: p };
 }
 
@@ -228,7 +201,7 @@ async function main() {
   const readmePath = path.join(root, 'README.md');
 
   if (!args.dir) {
-    console.error('用法：npm run add:project -- --dir <目录名> --title <标题> --tag <标签> --model <AI 模型> --summary <一句话简介> --desc <2-4 句速览> --screenshot ./assets/project-thumbnails/dir.webp [--preview ./dir/index.html] [--dry-run]');
+    console.error('用法：npm run add:project -- --dir <目录名> --title <标题> --tag <标签> --model <AI 模型> --summary <一句话简介> --screenshot ./assets/project-thumbnails/dir.webp [--preview ./dir/index.html] [--dry-run]');
     process.exitCode = 2;
     return;
   }

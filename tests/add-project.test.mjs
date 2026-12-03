@@ -70,12 +70,13 @@ test('拒绝远程、绝对、穿越目录和非图片截图路径', () => {
   }
 });
 
-test('首页卡片顺序与 README 索引顺序完全一致', () => {
+test('首页卡片顺序与 README 索引顺序完全一致，且根 README 不再冗余堆叠项目速览', () => {
   const home = readHomeProjects(homeHtml);
   const readme = readReadmeProjects(readmeMd);
   assert.deepEqual(home, readme, '首页卡片与「项目列表」必须同序，新项目只能追加到末尾');
+  assert.equal(readmeMd.includes('## 项目速览'), false, '根 README 应保持精简，不再包含「项目速览」段落');
   const overviews = [...readmeMd.matchAll(/^## ([a-z0-9-]+) — /gmu)].map(match => match[1]);
-  assert.deepEqual(overviews, home, '项目速览也必须与卡片和表格同序');
+  assert.equal(overviews.length, 0, '根 README 不再重复展开逐项目速览小节');
 });
 
 test('每个首页卡片都有对应的项目目录与 README', () => {
@@ -99,13 +100,13 @@ test('新项目被追加到卡片与表格的最后一位', () => {
   assert.deepEqual(homeDirs.slice(0, -1), readHomeProjects(homeHtml));
 });
 
-test('详情段落追加在「新增项目」说明之前，且带预览与文档链接', () => {
+test('新项目列表行包含在线预览与项目 README 链接，且不向根 README 追加速览段落', () => {
   const { readmeMd: readme } = appendProject({ homeHtml, readmeMd, project: sample });
-  const at = readme.indexOf('## sample-project — Sample');
-  assert.ok(at > 0);
-  assert.ok(at < readme.indexOf('## 新增项目'));
-  assert.match(readme.slice(at), /\[在线预览\]\(https:\/\/fanhuayishiy\.github\.io\/ai-demo\/sample-project\/\)/u);
-  assert.match(readme.slice(at), /\[README（含主生成提示原文）\]\(\.\/sample-project\/README\.md\)/u);
+  const row = readme.split(/\r?\n/u).find((line) => line.includes(`| ${sample.dir} |`));
+  assert.ok(row);
+  assert.match(row, /\[在线\]\(https:\/\/fanhuayishiy\.github\.io\/ai-demo\/sample-project\/\)/u);
+  assert.match(row, /\[README\]\(\.\/sample-project\/README\.md\)/u);
+  assert.equal(readme.includes('## sample-project — Sample'), false);
 });
 
 test('重复追加同一个项目会被拒绝', () => {
@@ -137,7 +138,7 @@ test('追加后的首页仍是可解析的 HTML，卡片带 badge cover 两个 c
   assert.equal((home.match(/<div class="card">/gu) ?? []).length, readHomeProjects(home).length);
 });
 
-test('传入 model 时自动把 AI 模型信息体现到标签、简介和速览中且不重复拼接', () => {
+test('传入 model 时自动把 AI 模型信息体现到标签和简介中且不重复拼接', () => {
   const { homeHtml: home, readmeMd: readme } = appendProject({
     homeHtml: fixtureHome,
     readmeMd: fixtureReadme(true),
@@ -145,13 +146,11 @@ test('传入 model 时自动把 AI 模型信息体现到标签、简介和速览
       ...sample,
       model: 'Gemini 4 Neon',
       summary: '纯代码生成的三维建筑。',
-      desc: '展示三层琉璃瓦屋顶与交互爆炸拆解。',
     },
   });
   assert.ok(home.includes('<div class="tag">TAG / GEMINI 4 NEON</div>'));
   assert.ok(home.includes('<p>纯代码生成的三维建筑（Gemini 4 Neon 生成）。</p>'));
   assert.ok(readme.includes('| sample-project | 纯代码生成的三维建筑（Gemini 4 Neon 生成）。 |'));
-  assert.ok(readme.includes('展示三层琉璃瓦屋顶与交互爆炸拆解。由 Gemini 4 Neon 生成。'));
 
   // 文本已含模型名时不重复附加
   const already = appendProject({
@@ -162,9 +161,8 @@ test('传入 model 时自动把 AI 模型信息体现到标签、简介和速览
       tag: 'THREE.JS / GEMINI 4 NEON',
       model: 'Gemini 4 Neon',
       summary: '已注明（Gemini 4 Neon 生成）。',
-      desc: '由 Gemini 4 Neon (XHigh) 程序化生成。',
     },
   });
   assert.equal((already.homeHtml.match(/GEMINI 4 NEON/gu) ?? []).length, 1);
-  assert.equal((already.readmeMd.match(/Gemini 4 Neon/gu) ?? []).length, 2);
+  assert.equal((already.readmeMd.match(/Gemini 4 Neon/gu) ?? []).length, 1);
 });

@@ -4,15 +4,14 @@
 
 ## 新增项目：只能追加到最后一位
 
-首页卡片顺序就是发布顺序（`scripts/prepare-pages.mjs` 按卡片顺序发现预览），因此三处顺序必须完全一致：
+首页卡片顺序就是发布顺序（`scripts/prepare-pages.mjs` 按卡片顺序发现预览），因此两处顺序必须完全一致：
 
 1. `index.html` 里 `.grid` 内的卡片；
-2. `README.md`「项目列表」表格的行；
-3. `README.md` 下方「项目速览」的 `##` 段落。
+2. `README.md`「项目列表」表格的行。
 
-**新项目一律追加到这三处的末尾，不得插入任何已有项目之间，也不得重排既有项目。**
+**新项目一律追加到这两处的末尾，不得插入任何已有项目之间，也不得重排既有项目。**
 
-不要手改三处。用脚本一次追加到位：
+不要手改两处。用脚本一次追加到位：
 
 ```bash
 npm run add:project -- \
@@ -21,19 +20,18 @@ npm run add:project -- \
   --tag "THREE.JS / 主题标签" \
   --model "AI 模型名称" \
   --summary "一句话简介（进表格与卡片）" \
-  --screenshot ./assets/project-thumbnails/new-project.webp \
-  --desc "2-4 句速览（进下方段落）"
+  --screenshot ./assets/project-thumbnails/new-project.webp
 ```
 
 可选参数：`--preview ./<dir>/dist/index.html`、`--dry-run`。
 
-根 README 面向访客：项目速览保持 2–3 句，详细功能与验证边界写在各项目 README。收录参数、发布、分享和访问统计的维护说明集中在 `docs/maintaining.md`，不要将这些长篇细节重新复制回根 README。
+根 README 保持精简，仅保留「项目列表」表格及运行/贡献入口；项目详细介绍、功能亮点与验证边界集中在各项目的 `<dir>/README.md`。收录参数、发布、分享和访问统计的维护说明集中在 `docs/maintaining.md`，不要将这些长篇细节重新复制回根 README。
 
 同时记得把 `index.html` 顶部 `<meta name="description">` 里的「N 个可运行项目」改成新的总数。
 
 ## AI 模型信息：所有新项目必须记录
 
-1. **收录命令必填 `--model`**：使用 `npm run add:project` 追加新项目时必须传入 `--model "<AI 模型名称>"`（如 `"Gemini 4 Neon"`），脚本会在首页卡片标签、一句话简介（含 README 列表）与项目速览中统一体现所用 AI 模型，避免重复拼接。缺省或空值会被正式收录命令拒绝。
+1. **收录命令必填 `--model`**：使用 `npm run add:project` 追加新项目时必须传入 `--model "<AI 模型名称>"`（如 `"Gemini 4 Neon"`），脚本会在首页卡片标签与一句话简介（含 README 列表）中统一体现所用 AI 模型，避免重复拼接。缺省或空值会被正式收录命令拒绝。
 2. **项目 README 固定记录 `## 生成模型信息`**：每个新项目的 `<dir>/README.md` 必须包含 `## 生成模型信息` 小节，写明生成当前项目所使用的 AI 模型名称（可补充推理档位与协作环境）。
 3. **不虚构历史模型**：早期项目若无法核验生成模型，可在 `## 生成模型信息` 中明确注明「生成模型未能核验」，**不得猜测或冒充模型版本**。
 

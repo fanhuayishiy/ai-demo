@@ -14,17 +14,16 @@
 
 ### 排序规则：新项目一律排在最后一位
 
-首页 `index.html` 的卡片顺序就是发布顺序（`prepare-pages` 按卡片顺序发现预览），因此三处顺序必须完全一致：
+首页 `index.html` 的卡片顺序就是发布顺序（`prepare-pages` 按卡片顺序发现预览），因此两处顺序必须完全一致：
 
 1. 首页 `.grid` 里的卡片；
-2. 「项目列表」表格的行；
-3. 下方「项目速览」的 `##` 段落。
+2. 「项目列表」表格的行。
 
-**新项目只能追加到这三处的末尾，不得插入任何已有项目之间。** 这条规则由 `tests/add-project.test.mjs` 自动校验：一旦顺序漂移，`npm test` 会直接失败。
+**新项目只能追加到这两处的末尾，不得插入任何已有项目之间。** 这条规则由 `tests/add-project.test.mjs` 自动校验：一旦顺序漂移，`npm test` 会直接失败。
 
 ### 用脚本追加（推荐）
 
-不要手动改三处，直接用脚本，它会一次把卡片、表格行、速览段落都追加到最后一位：
+不要手动改两处，直接用脚本，它会一次把卡片与表格行追加到最后一位：
 
 ```bash
 npm run add:project -- \
@@ -33,12 +32,11 @@ npm run add:project -- \
   --tag "THREE.JS / 主题标签" \
   --model "AI 模型名称" \
   --summary "一句话简介（进表格与卡片）" \
-  --screenshot ./assets/project-thumbnails/new-project.webp \
-  --desc "2-4 句速览（进下方段落）"
+  --screenshot ./assets/project-thumbnails/new-project.webp
 ```
 
 - `--dir` 必须是小写 kebab-case，且与根目录文件夹同名；
-- `--model` **必填**：填写当前项目所使用的 AI 模型名称（如 `Gemini 4 Neon`），会自动体现到首页卡片标签、一句话简介与速览中（若文本中已包含该模型名称则不重复拼接）；
+- `--model` **必填**：填写当前项目所使用的 AI 模型名称（如 `Gemini 4 Neon`），会自动体现到首页卡片标签与一句话简介中（若文本中已包含该模型名称则不重复拼接）；
 - `--preview` 可选，默认 `./<dir>/index.html`；构建过 `dist` 的项目传 `--preview ./<dir>/dist/index.html`；
 - `--screenshot` **必填**：先准备实际运行截图，压缩成 640×360 静态 WebP，放入 `assets/project-thumbnails/<项目目录名>.webp`，文件大于 1 KB、小于 80 KB。脚本检查真实格式、尺寸和文件是否存在，通过后才写入首页与 README；小图点击看大图，独立“在线”链接试玩。不能只改 HTML 宽高来伪装图片尺寸；
 - 预览链接必须指向可交互的 HTML 页面，不要指向 `.mp4` 等媒体文件；
@@ -46,7 +44,7 @@ npm run add:project -- \
 - 预览链接必须落在本项目目录内，脚本会拒绝越界路径；
 - 重复的 `--dir` 会被拒绝——追加一次就够，不要重复执行。
 
-脚本本身不做「插到第 N 位」：允许插队就会让三处顺序漂移，而这正是过去需要人工核对的原因。
+脚本本身不做「插到第 N 位」：允许插队就会让两处顺序漂移，而这正是过去需要人工核对的原因。
 
 首页统一保留 `img.project-shot` 和 `assets/gallery-preview.js`，新增卡片自动获得悬停放大及手机放大按钮。缺图、格式/尺寸不合格、截图链接或项目顺序不一致都会让 `npm test` 失败。GitHub Actions 对推送及 PR 执行检查，PR 只验证不部署；正式 GitHub Pages 和 Cloudflare 部署都先通过检查。这会阻止不合格的部署，不会阻止 Git 本身创建提交。
 
