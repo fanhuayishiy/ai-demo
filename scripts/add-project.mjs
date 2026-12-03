@@ -16,11 +16,19 @@ import { validateProjectScreenshot } from './project-screenshot.mjs';
  */
 
 const GRID_CLASS = 'grid';
-const TABLE_HEADER = '| 项目 | 一句话简介 | 预览 | 详细文档 |';
-const SCREENSHOT_TABLE_HEADER = '| 截图 | 项目 | 一句话简介 | 预览 | 详细文档 |';
+const TABLE_HEADER = '| 项目名称 | 一句话简介 | 预览 | 详细文档 |';
+const SCREENSHOT_TABLE_HEADER = '| 截图 | 项目名称 | 一句话简介 | 预览 | 详细文档 |';
+const LEGACY_TABLE_HEADER = '| 项目 | 一句话简介 | 预览 | 详细文档 |';
+const LEGACY_SCREENSHOT_TABLE_HEADER = '| 截图 | 项目 | 一句话简介 | 预览 | 详细文档 |';
 
 const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n');
-const isProjectTableHeader = (line) => [TABLE_HEADER, SCREENSHOT_TABLE_HEADER].includes(line.trim());
+const isProjectTableHeader = (line) => [
+  TABLE_HEADER,
+  SCREENSHOT_TABLE_HEADER,
+  LEGACY_TABLE_HEADER,
+  LEGACY_SCREENSHOT_TABLE_HEADER,
+].includes(line.trim());
+const hasScreenshotColumn = (line) => [SCREENSHOT_TABLE_HEADER, LEGACY_SCREENSHOT_TABLE_HEADER].includes(line.trim());
 
 function* walk(node) {
   yield node;
@@ -135,11 +143,15 @@ function cardHtml(p, eol) {
   ].join(eol);
 }
 
+function escapeTableCell(value) {
+  return String(value).replace(/\|/gu, '\\|');
+}
+
 function tableRow(p, withScreenshot) {
   const shot = p.screenshot
     ? `<a href="${escapeHtml(p.screenshot)}"><img src="${escapeHtml(p.screenshot)}" width="160" height="90" alt="${escapeHtml(p.title)}"></a>`
     : '待补截图';
-  return `| ${withScreenshot ? `${shot} | ` : ''}${p.dir} | ${p.summary} | [在线](${p.pages}) | [README](./${p.dir}/README.md) |`;
+  return `| ${withScreenshot ? `${shot} | ` : ''}${escapeTableCell(p.title)} | ${p.summary} | [在线](${p.pages}) | [README](./${p.dir}/README.md) |`;
 }
 
 /** 把卡片插到 .grid 的末尾（即最后一个子元素之后）。 */
@@ -165,7 +177,7 @@ function appendTableRow(markdown, project) {
   if (start < 0) throw new Error('README 缺少「项目列表」表头');
   let last = start + 1;
   while (last + 1 < lines.length && lines[last + 1].startsWith('|')) last++;
-  lines.splice(last + 1, 0, tableRow(project, lines[start].trim() === SCREENSHOT_TABLE_HEADER));
+  lines.splice(last + 1, 0, tableRow(project, hasScreenshotColumn(lines[start])));
   return lines.join(eol);
 }
 

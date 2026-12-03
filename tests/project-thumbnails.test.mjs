@@ -40,13 +40,15 @@ test('each existing project card has one lightweight screenshot with stable dime
 });
 
 test('README screenshots open the large image, keeping a separate online preview in the same order', () => {
-  assert(readme.includes('| 截图 | 项目 | 一句话简介 | 预览 | 详细文档 |'));
+  assert(readme.includes('| 截图 | 项目名称 | 一句话简介 | 预览 | 详细文档 |'));
   assert.deepEqual(readReadmeProjects(readme), readHomeProjects(html));
   for (const card of document.querySelectorAll('.grid > .card')) {
     const preview = card.querySelector('a.badge.cover').getAttribute('href');
+    const title = card.querySelector('h2').textContent;
     const dir = preview.split('/')[1];
-    const line = readme.split(/\r?\n/u).find(row => row.includes(`| ${dir} |`));
+    const line = readme.split(/\r?\n/u).find(row => row.includes(`[README](./${dir}/README.md)`));
     assert(line, `${dir} row missing`);
+    assert(line.includes(`| ${title.replace(/\|/gu, '\\|')} |`), `${dir} row must display project title "${title}"`);
     const images = new JSDOM(line).window.document.querySelectorAll('img');
     assert.equal(images.length, 1, `${dir} README screenshot missing`);
     const image = images[0];
@@ -69,6 +71,6 @@ test('Roadster summary describes the currently published gameplay', () => {
   const card = [...document.querySelectorAll('.card')].find(card => card.querySelector('a.badge.cover')?.getAttribute('href').includes('roadster-escape-toll'));
   for (const text of ['翻滚', '补气', '车道']) assert(card.textContent.includes(text), `Missing Roadster feature: ${text}`);
   assert(!card.textContent.includes('烧完不补'));
-  const summary = readme.split(/\r?\n/u).find(row => row.includes('| roadster-escape-toll |'));
+  const summary = readme.split(/\r?\n/u).find(row => row.includes('[README](./roadster-escape-toll/README.md)'));
   assert(summary.includes('补气') && summary.includes('翻滚') && !summary.includes('烧完不补'));
 });

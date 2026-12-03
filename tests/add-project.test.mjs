@@ -21,9 +21,9 @@ const sample = {
 const fixtureHome = '<div class="grid"><div class="card"><a class="badge cover" href="./existing/index.html">预览</a></div></div>';
 function fixtureReadme(withScreenshot = false, existing = true) {
   return [
-    withScreenshot ? '| 截图 | 项目 | 一句话简介 | 预览 | 详细文档 |' : '| 项目 | 一句话简介 | 预览 | 详细文档 |',
+    withScreenshot ? '| 截图 | 项目名称 | 一句话简介 | 预览 | 详细文档 |' : '| 项目名称 | 一句话简介 | 预览 | 详细文档 |',
     withScreenshot ? '| --- | --- | --- | --- | --- |' : '| --- | --- | --- | --- |',
-    ...(existing ? [withScreenshot ? '| 待补截图 | existing | 简介 | [在线](https://example.com/) | [README](./existing/README.md) |' : '| existing | 简介 | [在线](https://example.com/) | [README](./existing/README.md) |'] : []),
+    ...(existing ? [withScreenshot ? '| 待补截图 | 既有示例项目 | 简介 | [在线](https://example.com/) | [README](./existing/README.md) |' : '| 既有示例项目 | 简介 | [在线](https://example.com/) | [README](./existing/README.md) |'] : []),
     '', '---', '', '## 新增项目',
   ].join('\n');
 }
@@ -34,8 +34,9 @@ for (const withScreenshot of [false, true]) {
     assert.deepEqual(readReadmeProjects(readmeMd), ['existing']);
     const result = appendProject({ homeHtml: fixtureHome, readmeMd, project: sample });
     assert.deepEqual(readReadmeProjects(result.readmeMd), ['existing', sample.dir]);
-    const row = result.readmeMd.split('\n').find((line) => line.includes('| sample-project |'));
+    const row = result.readmeMd.split('\n').find((line) => line.includes('[README](./sample-project/README.md)'));
     assert.equal(row.split('|').length - 2, withScreenshot ? 5 : 4);
+    assert.ok(row.includes(`| ${sample.title} |`));
     if (withScreenshot) assert.ok(row.startsWith('| 待补截图 |'));
     assert.doesNotMatch(result.homeHtml, /class="project-shot"/u);
   });
@@ -43,7 +44,7 @@ for (const withScreenshot of [false, true]) {
 
 test('截图表格为空时，第一条项目紧跟分隔行', () => {
   const result = appendProject({ homeHtml: '<div class="grid"></div>', readmeMd: fixtureReadme(true, false), project: sample });
-  assert.match(result.readmeMd, /\| --- \| --- \| --- \| --- \| --- \|\n\| 待补截图 \| sample-project/u);
+  assert.match(result.readmeMd, /\| --- \| --- \| --- \| --- \| --- \|\n\| 待补截图 \| Sample \|/u);
 });
 
 test('可选截图生成卡片图片和160px表格预览，并转义标题', () => {
@@ -53,6 +54,7 @@ test('可选截图生成卡片图片和160px表格预览，并转义标题', () 
   const alt = 'Sample &quot;A&quot; &amp; &lt;B&gt; &#39;C&#39;';
   assert.ok(result.homeHtml.includes(`<img class="project-shot" src="${screenshot}" width="640" height="360" loading="lazy" decoding="async" alt="${alt}">`));
   assert.ok(result.readmeMd.includes(`<a href="${screenshot}"><img src="${screenshot}" width="160" height="90" alt="${alt}"></a>`));
+  assert.ok(result.readmeMd.includes(`| ${title} |`));
   assert.ok(result.readmeMd.includes('[在线](https://fanhuayishiy.github.io/ai-demo/sample-project/)'));
   assert.deepEqual(readHomeProjects(result.homeHtml), ['existing', sample.dir]);
   assert.deepEqual(readReadmeProjects(result.readmeMd), ['existing', sample.dir]);
@@ -61,7 +63,7 @@ test('可选截图生成卡片图片和160px表格预览，并转义标题', () 
 test('旧表格仍可为卡片提供截图，且保留四列格式', () => {
   const result = appendProject({ homeHtml: fixtureHome, readmeMd: fixtureReadme(), project: { ...sample, screenshot: 'assets/project-thumbnails/sample.png' } });
   assert.match(result.homeHtml, /src="assets\/project-thumbnails\/sample\.png"/u);
-  assert.match(result.readmeMd, /\| sample-project \| 一句话简介 \| \[在线\]/u);
+  assert.match(result.readmeMd, /\| Sample \| 一句话简介 \| \[在线\]/u);
 });
 
 test('拒绝远程、绝对、穿越目录和非图片截图路径', () => {
@@ -100,10 +102,11 @@ test('新项目被追加到卡片与表格的最后一位', () => {
   assert.deepEqual(homeDirs.slice(0, -1), readHomeProjects(homeHtml));
 });
 
-test('新项目列表行包含在线预览与项目 README 链接，且不向根 README 追加速览段落', () => {
+test('新项目列表行包含项目名称、在线预览与项目 README 链接，且不向根 README 追加速览段落', () => {
   const { readmeMd: readme } = appendProject({ homeHtml, readmeMd, project: sample });
-  const row = readme.split(/\r?\n/u).find((line) => line.includes(`| ${sample.dir} |`));
+  const row = readme.split(/\r?\n/u).find((line) => line.includes(`[README](./${sample.dir}/README.md)`));
   assert.ok(row);
+  assert.ok(row.includes(`| ${sample.title} |`));
   assert.match(row, /\[在线\]\(https:\/\/fanhuayishiy\.github\.io\/ai-demo\/sample-project\/\)/u);
   assert.match(row, /\[README\]\(\.\/sample-project\/README\.md\)/u);
   assert.equal(readme.includes('## sample-project — Sample'), false);
@@ -150,7 +153,7 @@ test('传入 model 时自动把 AI 模型信息体现到标签和简介中且不
   });
   assert.ok(home.includes('<div class="tag">TAG / GEMINI 4 NEON</div>'));
   assert.ok(home.includes('<p>纯代码生成的三维建筑（Gemini 4 Neon 生成）。</p>'));
-  assert.ok(readme.includes('| sample-project | 纯代码生成的三维建筑（Gemini 4 Neon 生成）。 |'));
+  assert.ok(readme.includes('| Sample | 纯代码生成的三维建筑（Gemini 4 Neon 生成）。 |'));
 
   // 文本已含模型名时不重复附加
   const already = appendProject({

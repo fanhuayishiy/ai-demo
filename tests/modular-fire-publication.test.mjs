@@ -247,9 +247,9 @@ test('the newest project sits last in the homepage grid without displacing its p
 });
 
 test('README lists the same projects in the same order, newest last', () => {
-  const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\| [a-z][\w-]+ \|/u.test(line));
+  const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\]\(\.\/[a-z][\w-]+\/README\.md\)/u.test(line));
   const expectedProjects = [...existingPreviews, ...appendedPreviews].map(preview => preview.split('/')[0]);
-  assert.deepEqual(rows.map(row => /\| ([a-z][\w-]+) \|/u.exec(row)[1]), expectedProjects);
+  assert.deepEqual(rows.map(row => /\]\(\.\/([a-z][\w-]+)\/README\.md\)/u.exec(row)[1]), expectedProjects);
   const trailingPreviews = [cologneCathedralPreview, airMailPreview, hongqiaoPreview, celestiaPreview, marineRanchPreview, sunsetCliffRvPreview, suitcasePreview, wonderlightPreview, koiPondPreview, horizonPreview, qiniandianPreview, chongqingPreview, agrasPreview, offroadPreview, moltenPreview, dataCenterPreview, starshipPreview, rexPreview, spiderPreview, trafficPreview, pianoPreview, shipyardPreview, townPreview, basilicaPreview, rainPreview, keyboardPreview];
   for (const [index, preview] of trailingPreviews.entries()) {
     const project = preview.split('/')[0];
@@ -265,10 +265,10 @@ test('root README omits redundant overview sections while keeping table links to
   assert.equal(readme.includes('## 项目速览'), false);
   const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
   assert.deepEqual(headings, ['## 关注风花AI实验室', '## 项目列表', '## 本地运行', '## 新增项目']);
-  const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\| [a-z][\w-]+ \|/u.test(line));
+  const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\]\(\.\/[a-z][\w-]+\/README\.md\)/u.test(line));
   assert.equal(rows.length, existingPreviews.length + appendedPreviews.length);
   for (const row of rows) {
-    const project = /\| ([a-z][\w-]+) \|/u.exec(row)[1];
+    const project = /\]\(\.\/([a-z][\w-]+)\/README\.md\)/u.exec(row)[1];
     assert.ok(row.includes(`[README](./${project}/README.md)`), `${project} row must link to its own README`);
   }
 });
