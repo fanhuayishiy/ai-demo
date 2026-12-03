@@ -248,7 +248,20 @@
   #tourBanner.active { display: block; }
   .tour-step-tag {
     font-size: 10.5px; letter-spacing: 0.16em; color: var(--gold); margin-bottom: 4px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
   }
+  .voice-wave {
+    display: none; align-items: flex-end; gap: 2px; height: 11px;
+  }
+  .voice-wave.on { display: inline-flex; }
+  .voice-wave i {
+    display: block; width: 2.5px; height: 4px; border-radius: 2px;
+    background: var(--gold-bright);
+    animation: vbar 0.72s ease-in-out infinite alternate;
+  }
+  .voice-wave i:nth-child(2) { animation-delay: 0.18s; }
+  .voice-wave i:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes vbar { from { height: 3px; opacity: 0.55; } to { height: 11px; opacity: 1; } }
   .tour-caption { font-size: 13.5px; line-height: 1.6; color: var(--text-main); }
 
   /* Bottom Controls Bar */
@@ -343,18 +356,23 @@
     <div class="card-meta-item"><span class="k">力学与生物功能</span><span class="v" id="cardMetaB">—</span></div>
   </div>
   <div class="card-actions">
+    <button class="btn-sm" id="cardSpeakBtn">🔊 语音讲解</button>
     <button class="btn-sm" id="cardFocusBtn">聚焦观察</button>
-    <button class="btn-sm secondary" id="cardNextBtn">下一未查骨骼</button>
+    <button class="btn-sm secondary" id="cardNextBtn">下一骨骼</button>
   </div>
 </div>
 
 <div id="tourBanner">
-  <div class="tour-step-tag" id="tourStepTag">语音导览巡航 · 1 / 8</div>
+  <div class="tour-step-tag">
+    <span id="tourStepTag">语音导览巡航 · 1 / 8</span>
+    <span class="voice-wave" id="tourVoiceWave" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
   <div class="tour-caption" id="tourCaption">欢迎步入自然历史博物馆兽脚类恐龙展厅。</div>
 </div>
 
 <div id="bottomBar">
   <button class="tool-btn" id="btnTour">▶ 讲解模式</button>
+  <button class="tool-btn active" id="btnVoice">🔊 语音讲解</button>
   <button class="tool-btn" id="btnCatalog">☰ 骨骼名录</button>
   <button class="tool-btn active" id="btnPins">✓ 已查标记</button>
   <button class="tool-btn" id="btnAudio">♪ 展厅音效</button>
@@ -3654,6 +3672,134 @@ class MuseumAudio {
   }
 }
 
+// Native Offline Museum Curator Voice Guide (Web Speech API, zero external files!)
+class CuratorVoice {
+  constructor() {
+    this.supported = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+    this.enabled = this.supported;
+    this.speaking = false;
+    this.startedAt = 0;
+    this.finishedAt = 0;
+    this.voice = null;
+    this.seq = 0;
+    this.timer = null;
+    this.currentUtter = null;
+    this.onStateChange = null;
+    if (this.supported) {
+      this.pickVoice();
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', () => this.pickVoice());
+      } else {
+        window.speechSynthesis.onvoiceschanged = () => this.pickVoice();
+      }
+      window.addEventListener('beforeunload', () => this.stop());
+      window.addEventListener('pagehide', () => this.stop());
+    }
+  }
+  pickVoice() {
+    if (!this.supported) return null;
+    const list = window.speechSynthesis.getVoices() || [];
+    if (!list.length) return null;
+    const score = (v) => {
+      const lang = (v.lang || '').toLowerCase();
+      const name = (v.name || '').toLowerCase();
+      let s = 0;
+      if (lang === 'zh-cn' || lang === 'zh_cn') s += 100;
+      else if (lang.startsWith('zh')) s += 60;
+      else return -1;
+      if (/xiaoxiao|yunxi|yunjian|xiaoyi|yunyang|natural|online|google\s*普通话|tingting/.test(name)) s += 50;
+      if (/huihui|yaoyao|kangkang|sinji|meijia/.test(name)) s += 20;
+      if (v.localService) s += 5;
+      return s;
+    };
+    let best = null, bestS = -1;
+    for (const v of list) {
+      const sc = score(v);
+      if (sc > bestS) { bestS = sc; best = v; }
+    }
+    this.voice = best;
+    return best;
+  }
+  cleanText(raw) {
+    // Polish Chinese museum narration for natural Mandarin TTS pronunciation
+    return String(raw || '')
+      .replace(/展台\s*IV/g, '展台四').replace(/展台\s*III/g, '展台三').replace(/展台\s*II/g, '展台二').replace(/展台\s*I\b/g, '展台一')
+      .replace(/第\s*IV\s*/g, '第四').replace(/第\s*III\s*/g, '第三').replace(/第\s*II\s*/g, '第二').replace(/第\s*I\s*/g, '第一')
+      .replace(/（[A-Za-z0-9\s.,–\-+]+）/g, '')
+      .replace(/\([A-Za-z0-9\s.,–\-+]+\)/g, '')
+      .replace(/[，,]\s*[A-Za-z]{1,2}\d+[–\-][A-Za-z]{1,2}\d+/g, '')
+      .replace(/[·•]/g, '，')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  setSpeaking(flag) {
+    this.speaking = flag;
+    if (!flag) this.finishedAt = performance.now();
+    if (this.onStateChange) this.onStateChange(flag);
+  }
+  stop() {
+    this.seq++;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    this.currentUtter = null;
+    if (this.supported) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    if (this.speaking) this.setSpeaking(false);
+  }
+  speak(text, force=false) {
+    if (!this.supported) return false;
+    if (!this.enabled && !force) return false;
+    const spoken = this.cleanText(text);
+    if (!spoken) return false;
+
+    const mySeq = ++this.seq;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    const synth = window.speechSynthesis;
+    const wasBusy = synth.speaking || synth.pending;
+    try { synth.cancel(); } catch (_) {}
+
+    const run = () => {
+      if (mySeq !== this.seq) return;
+      if (!this.voice) this.pickVoice();
+      const u = new SpeechSynthesisUtterance(spoken);
+      u.lang = (this.voice && this.voice.lang) ? this.voice.lang : 'zh-CN';
+      if (this.voice) u.voice = this.voice;
+      u.rate = 0.96;
+      u.pitch = 0.98;
+      u.volume = 0.95;
+      u.onstart = () => { if (mySeq === this.seq) this.setSpeaking(true); };
+      u.onend = () => {
+        if (mySeq === this.seq) {
+          this.currentUtter = null;
+          this.setSpeaking(false);
+        }
+      };
+      u.onerror = () => {
+        if (mySeq === this.seq) {
+          this.currentUtter = null;
+          this.setSpeaking(false);
+        }
+      };
+      this.currentUtter = u;
+      this.startedAt = performance.now();
+      this.setSpeaking(true);
+      try { synth.speak(u); } catch (_) { this.setSpeaking(false); }
+    };
+    if (wasBusy) {
+      this.timer = setTimeout(run, 45);
+    } else {
+      run();
+    }
+    return true;
+  }
+  toggle() {
+    if (!this.supported) return false;
+    this.enabled = !this.enabled;
+    if (!this.enabled) this.stop();
+    return this.enabled;
+  }
+}
+
 // ============================================================================
 // 9. MAIN INITIALIZATION, INTERACTION, GUIDED TOUR & RENDER LOOP
 // ============================================================================
@@ -3778,6 +3924,7 @@ const allPickables = [...skeleton.boneMeshes, ...hall.exhibitClickables];
 
 // State
 const audio = new MuseumAudio();
+const voice = new CuratorVoice();
 const viewedIds = new Set();
 let selectedId = null;
 let hoveredId  = null;
@@ -3880,6 +4027,26 @@ const elHoverTip     = document.getElementById('hoverTip');
 const elTourBanner   = document.getElementById('tourBanner');
 const elTourTag      = document.getElementById('tourStepTag');
 const elTourCap      = document.getElementById('tourCaption');
+const elTourWave     = document.getElementById('tourVoiceWave');
+const elBtnVoice     = document.getElementById('btnVoice');
+const elCardSpeakBtn = document.getElementById('cardSpeakBtn');
+
+function syncVoiceUI() {
+  if (!voice.supported) {
+    elBtnVoice.classList.remove('active');
+    elBtnVoice.textContent = '🔇 不支持语音';
+    elBtnVoice.title = '当前浏览器不支持 Web Speech 语音合成';
+    elCardSpeakBtn.textContent = '🔇 无语音';
+    elCardSpeakBtn.disabled = true;
+    return;
+  }
+  elBtnVoice.classList.toggle('active', voice.enabled);
+  elBtnVoice.textContent = voice.enabled ? (voice.speaking ? '🔊 正在讲解' : '🔊 语音讲解') : '🔇 语音静音';
+  elTourWave.classList.toggle('on', voice.speaking && tourActive);
+  elCardSpeakBtn.textContent = voice.speaking && !tourActive ? '⏹ 停止朗读' : '🔊 语音讲解';
+}
+voice.onStateChange = syncVoiceUI;
+syncVoiceUI();
 
 // Build Collapsible Bone Checklist Drawer grouped by anatomical system
 const catalogButtons = new Map();
@@ -3962,6 +4129,9 @@ function selectTarget(id, focus=false, silent=false) {
   if (!silent) {
     const idx = allPickables.indexOf(target);
     audio.playChime(idx, isNew);
+    if (voice.enabled) {
+      voice.speak(`${m.name}。${m.desc}`);
+    }
   }
   updateViewedUI();
   if (focus && m.focusCam && m.focusTgt) {
@@ -3973,6 +4143,7 @@ function closeInfoCard() {
   elInfoCard.classList.remove('open');
   selectedId = null;
   elSelectedText.textContent = '点击骨架或展台查看说明';
+  if (!tourActive) voice.stop();
   updateViewedUI();
 }
 
@@ -3982,6 +4153,8 @@ function stopTour() {
   document.getElementById('btnTour').classList.remove('active');
   document.getElementById('btnTour').textContent = '▶ 讲解模式';
   elTourBanner.classList.remove('active');
+  voice.stop();
+  syncVoiceUI();
 }
 
 function toggleTour() {
@@ -3993,11 +4166,37 @@ function toggleTour() {
   if (tourActive) {
     cam.glide = null;
     audio.playChime(3, false);
+    // Trigger initial stop synchronously inside user click gesture so Safari/Chromium speech autoplay always unlocks!
+    const u = (tourTime % TOUR_DURATION) / TOUR_DURATION;
+    const idx = Math.floor(u * TOUR_STOPS.length) % TOUR_STOPS.length;
+    lastTourIdx = idx;
+    const st = TOUR_STOPS[idx];
+    elTourTag.textContent = st.tag;
+    elTourCap.textContent = st.text;
+    if (st.bone) selectTarget(st.bone, false, true);
+    if (voice.enabled) voice.speak(st.text);
+  } else {
+    voice.stop();
   }
+  syncVoiceUI();
 }
 
 // Toolbar & Card Button Wiring
 document.getElementById('cardCloseBtn').addEventListener('click', closeInfoCard);
+elCardSpeakBtn.addEventListener('click', () => {
+  if (!voice.supported) return;
+  if (voice.speaking && !tourActive) {
+    voice.stop();
+  } else {
+    const t = findPickable(selectedId);
+    if (t) {
+      stopTour();
+      voice.enabled = true;
+      voice.speak(`${t.meta.name}。${t.meta.desc}`, true);
+      syncVoiceUI();
+    }
+  }
+});
 document.getElementById('cardFocusBtn').addEventListener('click', () => {
   const t = findPickable(selectedId);
   if (t && t.meta.focusCam) {
@@ -4017,6 +4216,20 @@ document.getElementById('cardNextBtn').addEventListener('click', () => {
   }
 });
 document.getElementById('btnTour').addEventListener('click', toggleTour);
+elBtnVoice.addEventListener('click', () => {
+  const on = voice.toggle();
+  syncVoiceUI();
+  if (on) {
+    if (tourActive && lastTourIdx >= 0 && TOUR_STOPS[lastTourIdx]) {
+      voice.speak(TOUR_STOPS[lastTourIdx].text);
+    } else if (selectedId) {
+      const t = findPickable(selectedId);
+      if (t) voice.speak(`${t.meta.name}。${t.meta.desc}`);
+    } else {
+      voice.speak('语音讲解已开启，点击任意骨骼、化石展台，或开启讲解模式即可收听解说。');
+    }
+  }
+});
 document.getElementById('btnCatalog').addEventListener('click', (e) => {
   const open = elCatalog.classList.toggle('open');
   e.currentTarget.classList.toggle('active', open);
@@ -4269,7 +4482,14 @@ function drawSceneGeometry(isReflected) {
 let lastTourIdx = -1;
 function updateCamera(dt, dtReal) {
   if (tourActive) {
-    tourTime = (tourTime + dt) % TOUR_DURATION;
+    // Voice-synced museum tour pacing: linger gently near chapter end while curator finishes speaking!
+    const segDur = TOUR_DURATION / TOUR_STOPS.length;
+    const localFrac = (tourTime % segDur) / segDur;
+    const stillTalking = voice.speaking && (performance.now() - voice.startedAt < 16000);
+    const waitingSpeech = voice.enabled && (stillTalking || (performance.now() - voice.finishedAt < 650));
+    const pace = (waitingSpeech && localFrac > 0.86) ? 0.05 : 1.0;
+    tourTime = (tourTime + dt * pace) % TOUR_DURATION;
+
     const u = tourTime / TOUR_DURATION;
     const p = evalCatmullRom(tourPosPts, u, true);
     const t = evalCatmullRom(tourTgtPts, u, true);
@@ -4286,6 +4506,9 @@ function updateCamera(dt, dtReal) {
       elTourCap.textContent = st.text;
       if (st.bone) {
         selectTarget(st.bone, false, true);
+      }
+      if (voice.enabled) {
+        voice.speak(st.text);
       }
     }
     return;
@@ -4519,11 +4742,12 @@ function renderFrame(now) {
 
 // Expose a clean debug hook on window for automated verification (zero side effects)
 window.__MUSEUM__ = {
-  cam, skeleton, hall, BONE_CATALOG, EXHIBIT_CATALOG, viewedIds,
+  cam, skeleton, hall, BONE_CATALOG, EXHIBIT_CATALOG, viewedIds, voice,
   selectTarget, glideCameraTo, toggleTour, VIEW_PRESETS,
   getState: () => ({
     selectedId, viewedCount: viewedIds.size, totalBones: totalIndividualBones,
-    boneGroups: BONE_CATALOG.length, tourActive, camPos: cam.pos.slice()
+    boneGroups: BONE_CATALOG.length, tourActive, voiceEnabled: voice.enabled,
+    voiceSpeaking: voice.speaking, camPos: cam.pos.slice()
   })
 };
 
