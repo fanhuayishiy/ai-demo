@@ -67,6 +67,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/genshin-celestia.webp"><img src="./assets/project-thumbnails/genshin-celestia.webp" width="160" height="90" alt="原神 · 天空岛 Celestia"></a> | genshin-celestia | 单文件离线 Three.js + TypeScript 还原《原神》天空岛，含巨型倒悬主岛、八座环形浮岛拱桥柱廊、多层白石尖塔、交错金色天体仪、悬空瀑布与高空云海提瓦特远景（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/genshin-celestia/) | [README](./genshin-celestia/README.md) |
 | <a href="./assets/project-thumbnails/hongqiao-chunshi.webp"><img src="./assets/project-thumbnails/hongqiao-chunshi.webp" width="160" height="90" alt="虹桥春市 · 汴河三维体素长卷"></a> | hongqiao-chunshi | 以《清明上河图》虹桥与汴河市井为原型的三维体素微缩世界，含双套贯木编拱虹桥、桥上六摊、两岸十三座宋式商铺酒楼茶肆、四艘宋船倒桅穿桥与 54 名动态人物，另附离线单文件版（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/hongqiao-chunshi/dist/) | [README](./hongqiao-chunshi/README.md) |
 | <a href="./assets/project-thumbnails/air-mail-skyship.webp"><img src="./assets/project-thumbnails/air-mail-skyship.webp" width="160" height="90" alt="Air Mail · 浮空邮船"></a> | air-mail-skyship | 纯原生 HTML+CSS+JS+WebGL 低多边形蒸汽朋克浮空邮船，暖橙与雾紫高空云海，含 9 段木肋船体、船尾观景回廊、压力表飞轮锅炉、绳梯与多肋翼帆，支持 360° 旋转缩放、点击烟囱喷白蒸汽与点击船帆收放（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/air-mail-skyship/) | [README](./air-mail-skyship/README.md) |
+| <a href="./assets/project-thumbnails/cologne-cathedral.webp"><img src="./assets/project-thumbnails/cologne-cathedral.webp" width="160" height="90" alt="科隆大教堂 · Kölner Dom"></a> | cologne-cathedral | 单文件 Three.js 高精度复刻科隆大教堂，含 157.3m 穿孔镂空双塔、双层飞扶壁森林、南耳堂里希特彩绘花窗、东端七座放射状礼拜堂、莱茵河霍亨索伦桥与蓝调时刻建筑夜景（Gemini 4 Neon 生成） | [在线](https://fanhuayishiy.github.io/ai-demo/cologne-cathedral/) | [README](./cologne-cathedral/README.md) |
 
 ## 本地运行
 
@@ -351,6 +352,12 @@ Three.js + WebGL 2 全屏互动锦鲤池，双通道实时屏幕空间折射水�
 仅用原生 HTML、CSS、JavaScript 与手写 WebGL 着色器打造的低多边形蒸汽朋克主题《Air Mail 浮空邮船》，零外部库、图片和字体即可离线运行。场景以暖橙日落与雾紫云海为主调，精细构建木肋船壳、十字窗棂船长室、旋转黄铜飞轮锅炉、绳梯瞭望台、五叶螺旋桨与远景浮空群岛及巨型机械残骸，支持 360° 鼠标拖拽环绕、滚轮缩放、点击烟囱喷出白蒸汽以及点击船帆平滑张开与皮带扎捆收起。由 Gemini 4 Neon 生成。
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/air-mail-skyship/) · [README（含主生成提示原文）](./air-mail-skyship/README.md)
+
+## cologne-cathedral — 科隆大教堂 · Kölner Dom
+
+以真实科隆大教堂比例与建筑结构为蓝本，程序化构筑双塔八角镂空灯笼层、穿孔石构尖顶、卷叶饰与十字花冠、五廊中殿飞扶壁及东端七座放射状礼拜堂。内置日间自然日光与参考 Licht Kunst Licht 的蓝调时刻暖金擦墙夜景平滑切换、六组预设镜头、自动环绕与点击任意部位聚焦特写。由 Gemini 4 Neon 生成。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/cologne-cathedral/) · [README（含主生成提示原文）](./cologne-cathedral/README.md)
 
 ---
 
