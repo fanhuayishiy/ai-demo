@@ -16,19 +16,23 @@ import { validateProjectScreenshot } from './project-screenshot.mjs';
  */
 
 const GRID_CLASS = 'grid';
+const SCREENSHOT_COL_HEADER = `${'&nbsp;'.repeat(24)}截&#8288;图${'&nbsp;'.repeat(24)}`;
+export const README_TABLE_HEADER = `| ${SCREENSHOT_COL_HEADER} | 项目名称与简介 |`;
 const TABLE_HEADER = '| 项目名称 | 一句话简介 | 预览 | 详细文档 |';
 const SCREENSHOT_TABLE_HEADER = '| 截图 | 项目名称 | 一句话简介 | 预览 | 详细文档 |';
 const LEGACY_TABLE_HEADER = '| 项目 | 一句话简介 | 预览 | 详细文档 |';
 const LEGACY_SCREENSHOT_TABLE_HEADER = '| 截图 | 项目 | 一句话简介 | 预览 | 详细文档 |';
 
 const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n');
+const isTwoColScreenshotHeader = (line) => line.trim() === README_TABLE_HEADER;
 const isProjectTableHeader = (line) => [
+  README_TABLE_HEADER,
   TABLE_HEADER,
   SCREENSHOT_TABLE_HEADER,
   LEGACY_TABLE_HEADER,
   LEGACY_SCREENSHOT_TABLE_HEADER,
 ].includes(line.trim());
-const hasScreenshotColumn = (line) => [SCREENSHOT_TABLE_HEADER, LEGACY_SCREENSHOT_TABLE_HEADER].includes(line.trim());
+const hasScreenshotColumn = (line) => [README_TABLE_HEADER, SCREENSHOT_TABLE_HEADER, LEGACY_SCREENSHOT_TABLE_HEADER].includes(line.trim());
 
 function* walk(node) {
   yield node;
@@ -147,10 +151,16 @@ function escapeTableCell(value) {
   return String(value).replace(/\|/gu, '\\|');
 }
 
-function tableRow(p, withScreenshot) {
+function tableRow(p, headerLine) {
+  const twoCol = isTwoColScreenshotHeader(headerLine);
+  const withScreenshot = hasScreenshotColumn(headerLine);
+  const [width, height] = twoCol ? [240, 135] : [320, 180];
   const shot = p.screenshot
-    ? `<a href="${escapeHtml(p.screenshot)}"><img src="${escapeHtml(p.screenshot)}" width="320" height="180" alt="${escapeHtml(p.title)}"></a>`
+    ? `<a href="${escapeHtml(p.screenshot)}"><img src="${escapeHtml(p.screenshot)}" width="${width}" height="${height}" alt="${escapeHtml(p.title)}"></a>`
     : '待补截图';
+  if (twoCol) {
+    return `| ${shot} | <strong>${escapeHtml(escapeTableCell(p.title))}</strong><br>${escapeTableCell(p.summary)}<br>[在线](${p.pages}) · [README](./${p.dir}/README.md) |`;
+  }
   return `| ${withScreenshot ? `${shot} | ` : ''}${escapeTableCell(p.title)} | ${p.summary} | [在线](${p.pages}) | [README](./${p.dir}/README.md) |`;
 }
 
@@ -177,7 +187,7 @@ function appendTableRow(markdown, project) {
   if (start < 0) throw new Error('README 缺少「项目列表」表头');
   let last = start + 1;
   while (last + 1 < lines.length && lines[last + 1].startsWith('|')) last++;
-  lines.splice(last + 1, 0, tableRow(project, hasScreenshotColumn(lines[start])));
+  lines.splice(last + 1, 0, tableRow(project, lines[start]));
   return lines.join(eol);
 }
 

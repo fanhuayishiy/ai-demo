@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { readHomeProjects, readReadmeProjects } from '../scripts/add-project.mjs';
+import { readHomeProjects, readReadmeProjects, README_TABLE_HEADER } from '../scripts/add-project.mjs';
 import { validateProjectScreenshot } from '../scripts/project-screenshot.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -40,7 +40,8 @@ test('each existing project card has one lightweight screenshot with stable dime
 });
 
 test('README screenshots open the large image, keeping a separate online preview in the same order', () => {
-  assert(readme.includes('| 截图 | 项目名称 | 一句话简介 | 预览 | 详细文档 |'));
+  assert(readme.includes(README_TABLE_HEADER), 'README table must use the 2-column non-crushing screenshot header');
+  assert(readme.includes('| --- | --- |'), 'README table must use a 2-column separator');
   assert.deepEqual(readReadmeProjects(readme), readHomeProjects(html));
   for (const card of document.querySelectorAll('.grid > .card')) {
     const preview = card.querySelector('a.badge.cover').getAttribute('href');
@@ -48,13 +49,15 @@ test('README screenshots open the large image, keeping a separate online preview
     const dir = preview.split('/')[1];
     const line = readme.split(/\r?\n/u).find(row => row.includes(`[README](./${dir}/README.md)`));
     assert(line, `${dir} row missing`);
-    assert(line.includes(`| ${title.replace(/\|/gu, '\\|')} |`), `${dir} row must display project title "${title}"`);
-    const images = new JSDOM(line).window.document.querySelectorAll('img');
+    assert.equal(line.replace(/\\\|/gu, '').split('|').length - 2, 2, `${dir} row must have 2 columns`);
+    const rowDoc = new JSDOM(line).window.document;
+    assert.equal(rowDoc.querySelector('strong')?.textContent, title, `${dir} row must display project title "${title}"`);
+    const images = rowDoc.querySelectorAll('img');
     assert.equal(images.length, 1, `${dir} README screenshot missing`);
     const image = images[0];
     assert.equal(image.getAttribute('src'), `./assets/project-thumbnails/${dir}.webp`);
-    assert.equal(image.getAttribute('width'), '320');
-    assert.equal(image.getAttribute('height'), '180');
+    assert.equal(image.getAttribute('width'), '240');
+    assert.equal(image.getAttribute('height'), '135');
     assert.equal(image.parentElement.tagName, 'A');
     assert.equal(image.parentElement.getAttribute('href'), image.getAttribute('src'));
     assert(line.includes(`[在线](https://fanhuayishiy.github.io/ai-demo/${preview.replace(/^\.\//u, '').replace(/index\.html$/u, '')})`));
