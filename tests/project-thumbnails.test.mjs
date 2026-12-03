@@ -53,8 +53,8 @@ test('README screenshots open the large image, keeping a separate online preview
     assert.equal(images.length, 1, `${dir} README screenshot missing`);
     const image = images[0];
     assert.equal(image.getAttribute('src'), `./assets/project-thumbnails/${dir}.webp`);
-    assert.equal(image.getAttribute('width'), '160');
-    assert.equal(image.getAttribute('height'), '90');
+    assert.equal(image.getAttribute('width'), '320');
+    assert.equal(image.getAttribute('height'), '180');
     assert.equal(image.parentElement.tagName, 'A');
     assert.equal(image.parentElement.getAttribute('href'), image.getAttribute('src'));
     assert(line.includes(`[在线](https://fanhuayishiy.github.io/ai-demo/${preview.replace(/^\.\//u, '').replace(/index\.html$/u, '')})`));

@@ -47,13 +47,13 @@ test('截图表格为空时，第一条项目紧跟分隔行', () => {
   assert.match(result.readmeMd, /\| --- \| --- \| --- \| --- \| --- \|\n\| 待补截图 \| Sample \|/u);
 });
 
-test('可选截图生成卡片图片和160px表格预览，并转义标题', () => {
+test('可选截图生成卡片图片和320px表格预览，并转义标题', () => {
   const title = 'Sample "A" & <B> \'C\'';
   const screenshot = './assets/project-thumbnails/sample-project.webp';
   const result = appendProject({ homeHtml: fixtureHome, readmeMd: fixtureReadme(true), project: { ...sample, title, screenshot } });
   const alt = 'Sample &quot;A&quot; &amp; &lt;B&gt; &#39;C&#39;';
   assert.ok(result.homeHtml.includes(`<img class="project-shot" src="${screenshot}" width="640" height="360" loading="lazy" decoding="async" alt="${alt}">`));
-  assert.ok(result.readmeMd.includes(`<a href="${screenshot}"><img src="${screenshot}" width="160" height="90" alt="${alt}"></a>`));
+  assert.ok(result.readmeMd.includes(`<a href="${screenshot}"><img src="${screenshot}" width="320" height="180" alt="${alt}"></a>`));
   assert.ok(result.readmeMd.includes(`| ${title} |`));
   assert.ok(result.readmeMd.includes('[在线](https://fanhuayishiy.github.io/ai-demo/sample-project/)'));
   assert.deepEqual(readHomeProjects(result.homeHtml), ['existing', sample.dir]);

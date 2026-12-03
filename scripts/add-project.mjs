@@ -149,7 +149,7 @@ function escapeTableCell(value) {
 
 function tableRow(p, withScreenshot) {
   const shot = p.screenshot
-    ? `<a href="${escapeHtml(p.screenshot)}"><img src="${escapeHtml(p.screenshot)}" width="160" height="90" alt="${escapeHtml(p.title)}"></a>`
+    ? `<a href="${escapeHtml(p.screenshot)}"><img src="${escapeHtml(p.screenshot)}" width="320" height="180" alt="${escapeHtml(p.title)}"></a>`
     : '待补截图';
   return `| ${withScreenshot ? `${shot} | ` : ''}${escapeTableCell(p.title)} | ${p.summary} | [在线](${p.pages}) | [README](./${p.dir}/README.md) |`;
 }
