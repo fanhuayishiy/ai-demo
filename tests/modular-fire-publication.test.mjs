@@ -76,8 +76,10 @@ const suitcasePreview = 'style-collector-suitcase/dist/index.html';
 const suitcaseTitle = '画风收藏箱 · 四画风微缩旅行箱';
 const sunsetCliffRvPreview = 'sunset-cliff-rv-diorama/dist/index.html';
 const sunsetCliffRvTitle = '黄昏海崖房车营地 · 三渲二微缩景观';
+const marineRanchPreview = 'offshore-marine-ranch/index.html';
+const marineRanchTitle = '风渔共生 · 海上牧场立体沙盘';
 // 新项目一律追加到末尾，所以这个列表只会在尾部增长。
-const appendedPreviews = [firePreview, roadsterPreview, oceanPreview, shipPreview, cubePreview, portPreview, keyboardPreview, rainPreview, basilicaPreview, townPreview, shipyardPreview, pianoPreview, trafficPreview, spiderPreview, rexPreview, starshipPreview, dataCenterPreview, moltenPreview, offroadPreview, agrasPreview, chongqingPreview, qiniandianPreview, horizonPreview, koiPondPreview, wonderlightPreview, suitcasePreview, sunsetCliffRvPreview];
+const appendedPreviews = [firePreview, roadsterPreview, oceanPreview, shipPreview, cubePreview, portPreview, keyboardPreview, rainPreview, basilicaPreview, townPreview, shipyardPreview, pianoPreview, trafficPreview, spiderPreview, rexPreview, starshipPreview, dataCenterPreview, moltenPreview, offroadPreview, agrasPreview, chongqingPreview, qiniandianPreview, horizonPreview, koiPondPreview, wonderlightPreview, suitcasePreview, sunsetCliffRvPreview, marineRanchPreview];
 
 function* walk(node) {
   yield node;
@@ -142,73 +144,76 @@ test('FIRELINK card keeps its preview and reproduction prompt links', () => {
 
 test('the newest project sits last in the homepage grid without displacing its predecessor', () => {
   const cards = nodes.filter(node => hasClass(node, 'card'));
-  const sunsetCliffRv = [...walk(cards.at(-1))];
+  const marineRanch = [...walk(cards.at(-1))];
+  assert.equal(text(marineRanch.find(node => node.tagName === 'h2')), marineRanchTitle);
+  assert.equal(coverHref(marineRanch), `./${marineRanchPreview}`);
+  const sunsetCliffRv = [...walk(cards.at(-2))];
   assert.equal(text(sunsetCliffRv.find(node => node.tagName === 'h2')), sunsetCliffRvTitle);
   assert.equal(coverHref(sunsetCliffRv), `./${sunsetCliffRvPreview}`);
-  const suitcase = [...walk(cards.at(-2))];
+  const suitcase = [...walk(cards.at(-3))];
   assert.equal(text(suitcase.find(node => node.tagName === 'h2')), suitcaseTitle);
   assert.equal(coverHref(suitcase), `./${suitcasePreview}`);
-  const wonderlight = [...walk(cards.at(-3))];
+  const wonderlight = [...walk(cards.at(-4))];
   assert.equal(text(wonderlight.find(node => node.tagName === 'h2')), wonderlightTitle);
   assert.equal(coverHref(wonderlight), `./${wonderlightPreview}`);
-  const koiPond = [...walk(cards.at(-4))];
+  const koiPond = [...walk(cards.at(-5))];
   assert.equal(text(koiPond.find(node => node.tagName === 'h2')), koiPondTitle);
   assert.equal(coverHref(koiPond), `./${koiPondPreview}`);
-  const horizon = [...walk(cards.at(-5))];
+  const horizon = [...walk(cards.at(-6))];
   assert.equal(text(horizon.find(node => node.tagName === 'h2')), horizonTitle);
   assert.equal(coverHref(horizon), `./${horizonPreview}`);
-  const qiniandian = [...walk(cards.at(-6))];
+  const qiniandian = [...walk(cards.at(-7))];
   assert.equal(text(qiniandian.find(node => node.tagName === 'h2')), qiniandianTitle);
   assert.equal(coverHref(qiniandian), `./${qiniandianPreview}`);
-  const chongqing = [...walk(cards.at(-7))];
+  const chongqing = [...walk(cards.at(-8))];
   assert.equal(text(chongqing.find(node => node.tagName === 'h2')), chongqingTitle);
   assert.equal(coverHref(chongqing), `./${chongqingPreview}`);
-  const agras = [...walk(cards.at(-8))];
+  const agras = [...walk(cards.at(-9))];
   assert.equal(text(agras.find(node => node.tagName === 'h2')), agrasTitle);
   assert.equal(coverHref(agras), `./${agrasPreview}`);
-  const offroad = [...walk(cards.at(-9))];
+  const offroad = [...walk(cards.at(-10))];
   assert.equal(text(offroad.find(node => node.tagName === 'h2')), offroadTitle);
   assert.equal(coverHref(offroad), `./${offroadPreview}`);
-  const molten = [...walk(cards.at(-10))];
+  const molten = [...walk(cards.at(-11))];
   assert.equal(text(molten.find(node => node.tagName === 'h2')), moltenTitle);
   assert.equal(coverHref(molten), `./${moltenPreview}`);
-  const dataCenter = [...walk(cards.at(-11))];
+  const dataCenter = [...walk(cards.at(-12))];
   assert.equal(text(dataCenter.find(node => node.tagName === 'h2')), dataCenterTitle);
   assert.equal(coverHref(dataCenter), `./${dataCenterPreview}`);
-  const starship = [...walk(cards.at(-12))];
+  const starship = [...walk(cards.at(-13))];
   assert.equal(text(starship.find(node => node.tagName === 'h2')), starshipTitle);
   assert.equal(coverHref(starship), `./${starshipPreview}`);
-  const rex = [...walk(cards.at(-13))];
+  const rex = [...walk(cards.at(-14))];
   assert.equal(text(rex.find(node => node.tagName === 'h2')), rexTitle);
   assert.equal(coverHref(rex), `./${rexPreview}`);
-  const spider = [...walk(cards.at(-14))];
+  const spider = [...walk(cards.at(-15))];
   assert.equal(text(spider.find(node => node.tagName === 'h2')), spiderTitle);
   assert.equal(coverHref(spider), `./${spiderPreview}`);
-  const traffic = [...walk(cards.at(-15))];
+  const traffic = [...walk(cards.at(-16))];
   assert.equal(text(traffic.find(node => node.tagName === 'h2')), trafficTitle);
   assert.equal(coverHref(traffic), `./${trafficPreview}`);
-  const last = [...walk(cards.at(-16))];
+  const last = [...walk(cards.at(-17))];
   assert.equal(text(last.find(node => node.tagName === 'h2')), pianoTitle);
   assert.equal(coverHref(last), `./${pianoPreview}`);
 
-  const previous = [...walk(cards.at(-17))];
+  const previous = [...walk(cards.at(-18))];
   assert.equal(text(previous.find(node => node.tagName === 'h2')), shipyardTitle);
   assert.equal(coverHref(previous), `./${shipyardPreview}`);
-  const town = [...walk(cards.at(-18))];
+  const town = [...walk(cards.at(-19))];
   assert.equal(text(town.find(node => node.tagName === 'h2')), townTitle);
   assert.equal(coverHref(town), `./${townPreview}`);
-  const basilica = [...walk(cards.at(-19))];
+  const basilica = [...walk(cards.at(-20))];
   assert.equal(text(basilica.find(node => node.tagName === 'h2')), basilicaTitle);
   assert.equal(coverHref(basilica), `./${basilicaPreview}`);
-  const rain = [...walk(cards.at(-20))];
+  const rain = [...walk(cards.at(-21))];
   assert.equal(text(rain.find(node => node.tagName === 'h2')), rainTitle);
   assert.equal(coverHref(rain), `./${rainPreview}`);
-  const keyboard = [...walk(cards.at(-21))];
+  const keyboard = [...walk(cards.at(-22))];
   assert.equal(text(keyboard.find(node => node.tagName === 'h2')), keyboardTitle);
   assert.equal(coverHref(keyboard), `./${keyboardPreview}`);
 
   // 新卡片沿用全站统一的真实截图结构。
-  for (const [card, dir, label] of [[sunsetCliffRv, 'sunset-cliff-rv-diorama', '黄昏海崖房车营地'], [suitcase, 'style-collector-suitcase', '画风收藏箱'], [wonderlight, 'wonderlight-voxel-park', '奇光乐园'], [koiPond, 'interactive-koi-pond', '锦鲤池'], [horizon, 'horizon-05-helicopter', '地平线 05'], [qiniandian, 'temple-of-heaven-qiniandian', '祈年殿'], [chongqing, 'chongqing-8d-rain-box', '重庆 8D'], [agras, 'agras-t50-teardown', 'AGRAS T50'], [offroad, 'offroad-expedition-4x4', '荒野行者'], [molten, 'molten-salt-tower', '熔盐塔式发电站'], [dataCenter, 'data-center-dashboard', '机房运行态势'], [starship, 'starship-atlas', '星舰档案'], [rex, 'tyrant-rex', '机械霸王龙'], [spider, 'spider-teardown', '机器人蜘蛛'], [traffic, 'smart-traffic-intersection', '路序'], [last, 'largo-piano', 'LARGO'], [previous, 'steel-tide-shipyard', '钢潮入海'], [town, 'songfeng-town', '松风镇']]) {
+  for (const [card, dir, label] of [[marineRanch, 'offshore-marine-ranch', '风渔共生'], [sunsetCliffRv, 'sunset-cliff-rv-diorama', '黄昏海崖房车营地'], [suitcase, 'style-collector-suitcase', '画风收藏箱'], [wonderlight, 'wonderlight-voxel-park', '奇光乐园'], [koiPond, 'interactive-koi-pond', '锦鲤池'], [horizon, 'horizon-05-helicopter', '地平线 05'], [qiniandian, 'temple-of-heaven-qiniandian', '祈年殿'], [chongqing, 'chongqing-8d-rain-box', '重庆 8D'], [agras, 'agras-t50-teardown', 'AGRAS T50'], [offroad, 'offroad-expedition-4x4', '荒野行者'], [molten, 'molten-salt-tower', '熔盐塔式发电站'], [dataCenter, 'data-center-dashboard', '机房运行态势'], [starship, 'starship-atlas', '星舰档案'], [rex, 'tyrant-rex', '机械霸王龙'], [spider, 'spider-teardown', '机器人蜘蛛'], [traffic, 'smart-traffic-intersection', '路序'], [last, 'largo-piano', 'LARGO'], [previous, 'steel-tide-shipyard', '钢潮入海'], [town, 'songfeng-town', '松风镇']]) {
   const shot = card.find(node => node.tagName === 'img' && hasClass(node, 'project-shot'));
   assert.equal(attribute(shot, 'src'), `./assets/project-thumbnails/${dir}.webp`);
   assert.equal(attribute(shot, 'width'), '640');
@@ -225,7 +230,7 @@ test('README lists the same projects in the same order, newest last', () => {
   const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\| [a-z][\w-]+ \|/u.test(line));
   const expectedProjects = [...existingPreviews, ...appendedPreviews].map(preview => preview.split('/')[0]);
   assert.deepEqual(rows.map(row => /\| ([a-z][\w-]+) \|/u.exec(row)[1]), expectedProjects);
-  const trailingPreviews = [sunsetCliffRvPreview, suitcasePreview, wonderlightPreview, koiPondPreview, horizonPreview, qiniandianPreview, chongqingPreview, agrasPreview, offroadPreview, moltenPreview, dataCenterPreview, starshipPreview, rexPreview, spiderPreview, trafficPreview, pianoPreview, shipyardPreview, townPreview, basilicaPreview, rainPreview, keyboardPreview];
+  const trailingPreviews = [marineRanchPreview, sunsetCliffRvPreview, suitcasePreview, wonderlightPreview, koiPondPreview, horizonPreview, qiniandianPreview, chongqingPreview, agrasPreview, offroadPreview, moltenPreview, dataCenterPreview, starshipPreview, rexPreview, spiderPreview, trafficPreview, pianoPreview, shipyardPreview, townPreview, basilicaPreview, rainPreview, keyboardPreview];
   for (const [index, preview] of trailingPreviews.entries()) {
     const project = preview.split('/')[0];
     const row = rows.at(-1 - index);
@@ -240,23 +245,24 @@ test('README puts the newest overview immediately before the contribution instru
   const headings = readme.split(/\r?\n/u).filter(line => line.startsWith('## '));
   const contributionIndex = headings.indexOf('## 新增项目');
   assert.ok(contributionIndex > 0);
-  assert.equal(headings[contributionIndex - 1], `## sunset-cliff-rv-diorama — ${sunsetCliffRvTitle}`);
-  assert.equal(headings[contributionIndex - 2], `## style-collector-suitcase — ${suitcaseTitle}`);
-  assert.equal(headings[contributionIndex - 3], `## wonderlight-voxel-park — ${wonderlightTitle}`);
-  assert.equal(headings[contributionIndex - 4], `## interactive-koi-pond — ${koiPondTitle}`);
-  assert.equal(headings[contributionIndex - 5], `## horizon-05-helicopter — ${horizonTitle}`);
-  assert.equal(headings[contributionIndex - 6], `## temple-of-heaven-qiniandian — ${qiniandianTitle}`);
-  assert.equal(headings[contributionIndex - 7], `## chongqing-8d-rain-box — ${chongqingTitle}`);
-  assert.equal(headings[contributionIndex - 8], `## agras-t50-teardown — ${agrasTitle}`);
-  assert.equal(headings[contributionIndex - 9], `## offroad-expedition-4x4 — ${offroadTitle}`);
-  assert.equal(headings[contributionIndex - 10], `## molten-salt-tower — ${moltenTitle}`);
-  assert.equal(headings[contributionIndex - 11], `## data-center-dashboard — ${dataCenterTitle}`);
-  assert.equal(headings[contributionIndex - 12], `## starship-atlas — ${starshipTitle}`);
-  assert.ok(headings[contributionIndex - 13].startsWith('## tyrant-rex '));
-  assert.ok(headings[contributionIndex - 14].startsWith('## spider-teardown '));
-  assert.ok(headings[contributionIndex - 15].startsWith('## smart-traffic-intersection '));
-  assert.ok(headings[contributionIndex - 16].startsWith('## largo-piano '));
-  assert.ok(headings[contributionIndex - 17].startsWith('## steel-tide-shipyard '));
+  assert.equal(headings[contributionIndex - 1], `## offshore-marine-ranch — ${marineRanchTitle}`);
+  assert.equal(headings[contributionIndex - 2], `## sunset-cliff-rv-diorama — ${sunsetCliffRvTitle}`);
+  assert.equal(headings[contributionIndex - 3], `## style-collector-suitcase — ${suitcaseTitle}`);
+  assert.equal(headings[contributionIndex - 4], `## wonderlight-voxel-park — ${wonderlightTitle}`);
+  assert.equal(headings[contributionIndex - 5], `## interactive-koi-pond — ${koiPondTitle}`);
+  assert.equal(headings[contributionIndex - 6], `## horizon-05-helicopter — ${horizonTitle}`);
+  assert.equal(headings[contributionIndex - 7], `## temple-of-heaven-qiniandian — ${qiniandianTitle}`);
+  assert.equal(headings[contributionIndex - 8], `## chongqing-8d-rain-box — ${chongqingTitle}`);
+  assert.equal(headings[contributionIndex - 9], `## agras-t50-teardown — ${agrasTitle}`);
+  assert.equal(headings[contributionIndex - 10], `## offroad-expedition-4x4 — ${offroadTitle}`);
+  assert.equal(headings[contributionIndex - 11], `## molten-salt-tower — ${moltenTitle}`);
+  assert.equal(headings[contributionIndex - 12], `## data-center-dashboard — ${dataCenterTitle}`);
+  assert.equal(headings[contributionIndex - 13], `## starship-atlas — ${starshipTitle}`);
+  assert.ok(headings[contributionIndex - 14].startsWith('## tyrant-rex '));
+  assert.ok(headings[contributionIndex - 15].startsWith('## spider-teardown '));
+  assert.ok(headings[contributionIndex - 16].startsWith('## smart-traffic-intersection '));
+  assert.ok(headings[contributionIndex - 17].startsWith('## largo-piano '));
+  assert.ok(headings[contributionIndex - 18].startsWith('## steel-tide-shipyard '));
   const moltenStart = readme.indexOf('## molten-salt-tower ');
   const moltenOverview = readme.slice(moltenStart, readme.indexOf('## 新增项目', moltenStart));
   assert.ok(moltenOverview.includes('[在线预览](https://fanhuayishiy.github.io/ai-demo/molten-salt-tower/)'));
@@ -543,4 +549,21 @@ test('sunset-cliff-rv-diorama publication records AI model info, verbatim prompt
   assert.ok(tagText.includes('GEMINI 4 NEON'), 'Sunset Cliff RV card tag must include AI model info');
   const cardDesc = text(cardNodes.find(node => node.tagName === 'p'));
   assert.ok(cardDesc.includes('Gemini 4 Neon'), 'Sunset Cliff RV card summary must include AI model info');
+});
+
+test('offshore-marine-ranch publication records AI model info, verbatim prompt, and offline single-file HTML', () => {
+  const projectReadme = readFileSync(new URL('../offshore-marine-ranch/README.md', import.meta.url), 'utf8');
+  const entry = readFileSync(new URL('../offshore-marine-ranch/index.html', import.meta.url), 'utf8');
+  assert.match(projectReadme, /## 生成模型信息/u);
+  assert.ok(projectReadme.includes('Gemini 4 Neon'));
+  assert.match(projectReadme, /## 主生成提示（原文）/u);
+  assert.ok(projectReadme.includes('用 Three.js 在单个 HTML 文件里做一件正方形海洋立体剖面沙盘'));
+  assert.ok(entry.length > 500000, 'single-file entry must embed Three.js runtime for offline use');
+  assert.doesNotMatch(entry, /src="https?:/u);
+
+  const cardNodes = cardByTitle(marineRanchTitle);
+  const tagText = text(cardNodes.find(node => hasClass(node, 'tag')));
+  assert.ok(tagText.includes('GEMINI 4 NEON'), 'Marine Ranch card tag must include AI model info');
+  const cardDesc = text(cardNodes.find(node => node.tagName === 'p'));
+  assert.ok(cardDesc.includes('Gemini 4 Neon'), 'Marine Ranch card summary must include AI model info');
 });

@@ -63,6 +63,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/wonderlight-voxel-park.webp"><img src="./assets/project-thumbnails/wonderlight-voxel-park.webp" width="160" height="90" alt="奇光乐园 · 浮空岛像素风游乐园"></a> | wonderlight-voxel-park | 单文件离线 Three.js 浮空岛体素游乐园，含五座重力与联动动态游乐设施、昼夜黄昏灯光、烟花音效与高精度像素渲染（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/wonderlight-voxel-park/) | [README](./wonderlight-voxel-park/README.md) |
 | <a href="./assets/project-thumbnails/style-collector-suitcase.webp"><img src="./assets/project-thumbnails/style-collector-suitcase.webp" width="160" height="90" alt="画风收藏箱 · 四画风微缩旅行箱"></a> | style-collector-suitcase | 复古焦糖皮与旧黄铜旅行箱收纳四个不同造物规则的 3D 微缩世界（黏土面馆、立体纸雕站台、体素观星屋顶、黑白漫画侦探书桌），支持箱盖铰链开合、箱侧旋钮分档切换与四画风隐藏小猫（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/style-collector-suitcase/dist/) | [README](./style-collector-suitcase/README.md) |
 | <a href="./assets/project-thumbnails/sunset-cliff-rv-diorama.webp"><img src="./assets/project-thumbnails/sunset-cliff-rv-diorama.webp" width="160" height="90" alt="黄昏海崖房车营地 · 三渲二微缩景观"></a> | sunset-cliff-rv-diorama | 纯无 UI 三渲二日式二次元黄昏海崖房车营地微缩模型，完整正方形底座与全透明开窗 C 型房车（展开升顶、侧拓展舱与暖光全套内饰）、临崖营地、通湾石阶、旋转灯塔与粼粼暮海（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/sunset-cliff-rv-diorama/dist/) | [README](./sunset-cliff-rv-diorama/README.md) |
+| <a href="./assets/project-thumbnails/offshore-marine-ranch.webp"><img src="./assets/project-thumbnails/offshore-marine-ranch.webp" width="160" height="90" alt="风渔共生 · 海上牧场立体沙盘"></a> | offshore-marine-ranch | 单文件离线 Three.js 正方形海洋立体剖面沙盘，含平行四边形海上风机阵列、并排环形养殖场与穹顶监测平台、悬吊网箱系泊、真实透空 C 形沉箱鱼礁、人工藻场贝类、作业船浮标与分层水体地层剖面（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/offshore-marine-ranch/) | [README](./offshore-marine-ranch/README.md) |
 
 ## 本地运行
 
@@ -323,6 +324,12 @@ Three.js + WebGL 2 全屏互动锦鲤池，双通道实时屏幕空间折射水�
 使用 Three.js 打造的无 UI 三渲二日式二次元黄昏海崖房车营地微缩模型，所有元素紧凑立于正方形木质底座之上。视觉中心为展开升顶与滑出侧拓展舱的 C 型房车，透过大面积通透车窗与卷起帐帘可见驾驶舱大屏、卡座餐桌、厨卫灶台冰箱吊柜、床铺呼吸小夜灯与拓展舱沙发书架；外部环绕遮阳天幕、闪烁串灯、折叠桌椅、炭火烧烤炉、风掀纸巾野餐垫、折叠自行车、水电桩管线、木栈道、观景长椅路牌、通湾石阶、防波堤旋转灯塔、帆船与掠空海鸟。由 Gemini 4 Neon 生成。
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/sunset-cliff-rv-diorama/dist/) · [README（含主生成提示原文）](./sunset-cliff-rv-diorama/README.md)
+
+## offshore-marine-ranch — 风渔共生 · 海上牧场立体沙盘
+
+使用 Three.js 在单个可离线 HTML 文件中构建的正方形海洋立体剖面沙盘，严格按俯视拓扑示意图布置北半部平行四边形风电机组阵列与南侧并排的环形海上养殖场、穹顶监测平台。水下剖面完整呈现波纹反射海面、三层渐变半透明水体切面、悬吊网箱与海床锚块系泊、开口朝北的 C 形真实透空沉箱人工鱼礁、随流摇曳的人工藻场、底栖贝类群落、巡航作业船与浮标，以及四层沉积地层与铜色铭牌展台，支持 6 组机位平滑切换与 12 组 3D 空间交互标注。由 Gemini 4 Neon 生成。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/offshore-marine-ranch/) · [README（含主生成提示原文）](./offshore-marine-ranch/README.md)
 
 ---
 
