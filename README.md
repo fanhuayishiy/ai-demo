@@ -62,6 +62,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/interactive-koi-pond.webp"><img src="./assets/project-thumbnails/interactive-koi-pond.webp" width="160" height="90" alt="互动 3D 锦鲤池"></a> | interactive-koi-pond | 俯视视角清澈青绿水景，实时波动折射与池底动态焦散，支持点击或拖拽投放红白/昭和/黄金/白金 3D 锦鲤、降雨、可移动漩涡与 Web Audio 合成水声（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/interactive-koi-pond/dist/) | [README](./interactive-koi-pond/README.md) |
 | <a href="./assets/project-thumbnails/wonderlight-voxel-park.webp"><img src="./assets/project-thumbnails/wonderlight-voxel-park.webp" width="160" height="90" alt="奇光乐园 · 浮空岛像素风游乐园"></a> | wonderlight-voxel-park | 单文件离线 Three.js 浮空岛体素游乐园，含五座重力与联动动态游乐设施、昼夜黄昏灯光、烟花音效与高精度像素渲染（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/wonderlight-voxel-park/) | [README](./wonderlight-voxel-park/README.md) |
 | <a href="./assets/project-thumbnails/style-collector-suitcase.webp"><img src="./assets/project-thumbnails/style-collector-suitcase.webp" width="160" height="90" alt="画风收藏箱 · 四画风微缩旅行箱"></a> | style-collector-suitcase | 复古焦糖皮与旧黄铜旅行箱收纳四个不同造物规则的 3D 微缩世界（黏土面馆、立体纸雕站台、体素观星屋顶、黑白漫画侦探书桌），支持箱盖铰链开合、箱侧旋钮分档切换与四画风隐藏小猫（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/style-collector-suitcase/dist/) | [README](./style-collector-suitcase/README.md) |
+| <a href="./assets/project-thumbnails/sunset-cliff-rv-diorama.webp"><img src="./assets/project-thumbnails/sunset-cliff-rv-diorama.webp" width="160" height="90" alt="黄昏海崖房车营地 · 三渲二微缩景观"></a> | sunset-cliff-rv-diorama | 纯无 UI 三渲二日式二次元黄昏海崖房车营地微缩模型，完整正方形底座与全透明开窗 C 型房车（展开升顶、侧拓展舱与暖光全套内饰）、临崖营地、通湾石阶、旋转灯塔与粼粼暮海（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/sunset-cliff-rv-diorama/dist/) | [README](./sunset-cliff-rv-diorama/README.md) |
 
 ## 本地运行
 
@@ -316,6 +317,12 @@ Three.js + WebGL 2 全屏互动锦鲤池，双通道实时屏幕空间折射水�
 一只以低饱和焦糖皮与旧黄铜五金打造的复古旅行箱，打开后围绕后侧铰链展平远景箱盖，在同一箱内舞台按四种截然不同的造物规则呈现微缩世界：《雨夜一碗面》手工黏土定格动画、《森林末班车》有真实厚度的立体纸雕绘本、《屋顶观星人》统一尺度复古体素立体场景，以及《午夜未结案》抗闪烁自定义排线着色器黑白漫画侦探桌。每个世界都藏着对应画风的围巾小猫，支持箱侧黄铜旋钮或底部刻度错层切换、暂停微动与桌面/移动端无裁切构图。由 Gemini 4 Neon 生成。
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/style-collector-suitcase/dist/) · [README（含主生成提示原文）](./style-collector-suitcase/README.md)
+
+## sunset-cliff-rv-diorama — 黄昏海崖房车营地 · 三渲二微缩景观
+
+使用 Three.js 打造的无 UI 三渲二日式二次元黄昏海崖房车营地微缩模型，所有元素紧凑立于正方形木质底座之上。视觉中心为展开升顶与滑出侧拓展舱的 C 型房车，透过大面积通透车窗与卷起帐帘可见驾驶舱大屏、卡座餐桌、厨卫灶台冰箱吊柜、床铺呼吸小夜灯与拓展舱沙发书架；外部环绕遮阳天幕、闪烁串灯、折叠桌椅、炭火烧烤炉、风掀纸巾野餐垫、折叠自行车、水电桩管线、木栈道、观景长椅路牌、通湾石阶、防波堤旋转灯塔、帆船与掠空海鸟。由 Gemini 4 Neon 生成。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/sunset-cliff-rv-diorama/dist/) · [README（含主生成提示原文）](./sunset-cliff-rv-diorama/README.md)
 
 ---
 
