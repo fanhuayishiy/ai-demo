@@ -66,6 +66,7 @@ AI 辅助生成的交互式前端作品合集，包含三维场景、数字孪�
 | <a href="./assets/project-thumbnails/offshore-marine-ranch.webp"><img src="./assets/project-thumbnails/offshore-marine-ranch.webp" width="160" height="90" alt="风渔共生 · 海上牧场立体沙盘"></a> | offshore-marine-ranch | 单文件离线 Three.js 正方形海洋立体剖面沙盘，含平行四边形海上风机阵列、并排环形养殖场与穹顶监测平台、悬吊网箱系泊、真实透空 C 形沉箱鱼礁、人工藻场贝类、作业船浮标与分层水体地层剖面（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/offshore-marine-ranch/) | [README](./offshore-marine-ranch/README.md) |
 | <a href="./assets/project-thumbnails/genshin-celestia.webp"><img src="./assets/project-thumbnails/genshin-celestia.webp" width="160" height="90" alt="原神 · 天空岛 Celestia"></a> | genshin-celestia | 单文件离线 Three.js + TypeScript 还原《原神》天空岛，含巨型倒悬主岛、八座环形浮岛拱桥柱廊、多层白石尖塔、交错金色天体仪、悬空瀑布与高空云海提瓦特远景（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/genshin-celestia/) | [README](./genshin-celestia/README.md) |
 | <a href="./assets/project-thumbnails/hongqiao-chunshi.webp"><img src="./assets/project-thumbnails/hongqiao-chunshi.webp" width="160" height="90" alt="虹桥春市 · 汴河三维体素长卷"></a> | hongqiao-chunshi | 以《清明上河图》虹桥与汴河市井为原型的三维体素微缩世界，含双套贯木编拱虹桥、桥上六摊、两岸十三座宋式商铺酒楼茶肆、四艘宋船倒桅穿桥与 54 名动态人物，另附离线单文件版（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/hongqiao-chunshi/dist/) | [README](./hongqiao-chunshi/README.md) |
+| <a href="./assets/project-thumbnails/air-mail-skyship.webp"><img src="./assets/project-thumbnails/air-mail-skyship.webp" width="160" height="90" alt="Air Mail · 浮空邮船"></a> | air-mail-skyship | 纯原生 HTML+CSS+JS+WebGL 低多边形蒸汽朋克浮空邮船，暖橙与雾紫高空云海，含 9 段木肋船体、船尾观景回廊、压力表飞轮锅炉、绳梯与多肋翼帆，支持 360° 旋转缩放、点击烟囱喷白蒸汽与点击船帆收放（Gemini 4 Neon 生成）。 | [在线](https://fanhuayishiy.github.io/ai-demo/air-mail-skyship/) | [README](./air-mail-skyship/README.md) |
 
 ## 本地运行
 
@@ -344,6 +345,12 @@ Three.js + WebGL 2 全屏互动锦鲤池，双通道实时屏幕空间折射水�
 以《清明上河图》虹桥及汴河市井舟运为创作原型，使用 Three.js 与逐顶点 4 邻域体素环境光遮蔽引擎构建可多角度漫游的宋代微缩世界：中央为双套贯木编拱、牛头横梁与丹漆护栏清晰可辨的木拱虹桥，桥面两侧分布六大布篷摊位并留出连贯主道；两岸林立酒楼、临水吊脚茶肆、鱼行、绸庄、陶肆、凉亭与漕运栈，曲岸汴河上主漕船过桥自动倒桅复升，伴随乌篷小舟、码头靠泊货船与 54 名各具姿态的体素人物。支持暂停、多倍速快进、五视角快切与 WASD 漫游，并额外提供零依赖离线单文件 虹桥春市.html。由 Gemini 4 Neon 生成。
 
 [在线预览](https://fanhuayishiy.github.io/ai-demo/hongqiao-chunshi/dist/) · [README（含主生成提示原文）](./hongqiao-chunshi/README.md)
+
+## air-mail-skyship — Air Mail · 浮空邮船
+
+仅用原生 HTML、CSS、JavaScript 与手写 WebGL 着色器打造的低多边形蒸汽朋克主题《Air Mail 浮空邮船》，零外部库、图片和字体即可离线运行。场景以暖橙日落与雾紫云海为主调，精细构建木肋船壳、十字窗棂船长室、旋转黄铜飞轮锅炉、绳梯瞭望台、五叶螺旋桨与远景浮空群岛及巨型机械残骸，支持 360° 鼠标拖拽环绕、滚轮缩放、点击烟囱喷出白蒸汽以及点击船帆平滑张开与皮带扎捆收起。由 Gemini 4 Neon 生成。
+
+[在线预览](https://fanhuayishiy.github.io/ai-demo/air-mail-skyship/) · [README（含主生成提示原文）](./air-mail-skyship/README.md)
 
 ---
 

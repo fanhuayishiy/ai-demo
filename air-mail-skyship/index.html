@@ -1,0 +1,3176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Air Mail — 浮空邮船</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #2c2046;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: #fdf2df;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: grab;
+  }
+
+  #scene.dragging {
+    cursor: grabbing;
+  }
+
+  #scene.interactive {
+    cursor: pointer;
+  }
+
+  /* Subtle warm-violet atmospheric vignette framing the open-world canvas */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 48%,
+      rgba(255, 195, 130, 0) 56%,
+      rgba(36, 22, 56, 0.34) 100%
+    );
+    z-index: 2;
+  }
+
+  /* Top-Left Title Emblem */
+  .title-hud {
+    position: fixed;
+    top: clamp(18px, 3.2vh, 34px);
+    left: clamp(20px, 3vw, 40px);
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    animation: hudFadeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .title-crest {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 3px 10px rgba(25, 14, 42, 0.45));
+  }
+
+  .title-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .title-main {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+    font-size: clamp(26px, 3.4vw, 40px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.02;
+    color: #fff4df;
+    text-shadow:
+      0 2px 14px rgba(34, 18, 52, 0.55),
+      0 0 28px rgba(247, 165, 92, 0.25);
+  }
+
+  .title-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(11px, 1.1vw, 13px);
+    letter-spacing: 0.22em;
+    color: rgba(255, 224, 182, 0.84);
+    text-shadow: 0 1px 8px rgba(30, 18, 48, 0.65);
+  }
+
+  .title-rule {
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: linear-gradient(90deg, #f4ad63, rgba(244, 173, 99, 0.2));
+  }
+
+  /* Bottom-Right Controls Hint */
+  .controls-hud {
+    position: fixed;
+    right: clamp(16px, 2.6vw, 34px);
+    bottom: clamp(16px, 2.8vh, 30px);
+    z-index: 10;
+    pointer-events: none;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: rgba(34, 23, 54, 0.44);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(248, 192, 128, 0.24);
+    box-shadow:
+      0 10px 28px rgba(18, 11, 32, 0.34),
+      inset 0 1px 0 rgba(255, 234, 200, 0.12);
+    animation: hudFadeIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .controls-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: rgba(255, 238, 214, 0.9);
+    white-space: nowrap;
+  }
+
+  .control-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: #f6b56d;
+    opacity: 0.95;
+  }
+
+  .control-key {
+    font-weight: 600;
+    color: #ffdfb4;
+    min-width: 58px;
+  }
+
+  .control-desc {
+    color: rgba(239, 222, 238, 0.84);
+  }
+
+  .sail-badge {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    background: rgba(245, 165, 92, 0.22);
+    border: 1px solid rgba(248, 186, 116, 0.42);
+    color: #ffdca8;
+    transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
+  .sail-badge.furled {
+    background: rgba(154, 122, 196, 0.22);
+    border-color: rgba(196, 168, 232, 0.38);
+    color: #e3d0f7;
+  }
+
+  /* Subtle floating cursor hint when hovering interactive ship parts */
+  .hover-pill {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 15;
+    pointer-events: none;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(34, 22, 52, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(250, 190, 120, 0.42);
+    color: #ffebd0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(16, 9, 28, 0.38);
+    opacity: 0;
+    transform: translate3d(-999px, -999px, 0);
+    transition: opacity 0.16s ease;
+  }
+
+  .hover-pill.visible {
+    opacity: 1;
+  }
+
+  .fallback-msg {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    background: linear-gradient(180deg, #3c2a5e 0%, #c6725a 100%);
+    color: #fff3de;
+    z-index: 30;
+  }
+
+  @keyframes hudFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .title-crest {
+      width: 34px;
+      height: 34px;
+    }
+    .title-hud {
+      gap: 10px;
+    }
+    .controls-hud {
+      padding: 10px 12px;
+    }
+    .control-row {
+      font-size: 11.5px;
+      gap: 7px;
+    }
+    .control-key {
+      min-width: 50px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-hud, .controls-hud {
+      animation: none;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Air Mail 浮空邮船 3D 场景"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Top-Left Title -->
+  <header class="title-hud">
+    <svg class="title-crest" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" stroke="#F6B972" stroke-opacity="0.45" stroke-width="1.2"/>
+      <circle cx="24" cy="24" r="17.5" stroke="#F6B972" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 3"/>
+      <path d="M9 21L18 23.5L13 27.5L20 27L24 31L28 27L35 27.5L30 23.5L39 21L30.5 20L24 14.5L17.5 20L9 21Z" fill="#F4A85B" fill-opacity="0.88" stroke="#FFF1D6" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M19 21.5H29V27.5H19V21.5Z" fill="#3B2754" stroke="#FFE7BF" stroke-width="1.1"/>
+      <path d="M19 21.8L24 25.4L29 21.8" stroke="#FFE7BF" stroke-width="1.1" stroke-linejoin="round"/>
+    </svg>
+    <div class="title-text">
+      <h1 class="title-main">Air Mail</h1>
+      <div class="title-sub"><span class="title-rule"></span>浮空邮船</div>
+    </div>
+  </header>
+
+  <!-- Bottom-Right Controls Hint -->
+  <aside class="controls-hud" aria-label="操作提示">
+    <ul class="controls-list">
+      <li class="control-row">
+        <svg class="control-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 3.2A6.8 6.8 0 1 1 3.8 12.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M7.8 3.2H10.5V5.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="10" r="2.1" fill="currentColor" fill-opacity="0.8"/>
+        </svg>
+        <span class="control-key">左键拖拽</span>
+        <span class="control-desc">360° 旋转邮船视角</span>
+      </li>
+      <li class="control-row">
+        <svg class="control-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="6" y="2.8" width="8" height="14.4" rx="4" stroke="currentColor" stroke-width="1.45"/>
+          <path d="M10 6V9.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="control-key">鼠标滚轮</span>
+        <span class="control-desc">远近缩放视角</span>
+      </li>
+      <li class="control-row">
+        <svg class="control-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M7.5 16.5V10.5H12.5V16.5" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+          <path d="M6.4 10.5H13.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="10.2" cy="7.2" r="1.6" fill="currentColor" fill-opacity="0.85"/>
+          <circle cx="12.6" cy="4.7" r="2.1" fill="currentColor" fill-opacity="0.55"/>
+        </svg>
+        <span class="control-key">点击烟囱</span>
+        <span class="control-desc">喷出一团白蒸汽</span>
+      </li>
+      <li class="control-row">
+        <svg class="control-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 3V17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M10 4.5C13.6 6.2 15.2 9.4 14.4 13.4H10" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M5.2 14.5H14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span class="control-key">点击船帆</span>
+        <span class="control-desc">切换张开 / 收起<span id="sailStatus" class="sail-badge">已张开</span></span>
+      </li>
+    </ul>
+  </aside>
+
+  <div id="hoverPill" class="hover-pill" aria-hidden="true"></div>
+  <div id="fallbackMsg" class="fallback-msg">当前浏览器未启用 WebGL，无法渲染《Air Mail 浮空邮船》3D 场景。</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const hoverPill = document.getElementById('hoverPill');
+  const sailStatusEl = document.getElementById('sailStatus');
+  const fallbackMsg = document.getElementById('fallbackMsg');
+
+  const gl = canvas.getContext('webgl', {
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance'
+  }) || canvas.getContext('experimental-webgl', { antialias: true, alpha: false });
+
+  if (!gl) {
+    fallbackMsg.style.display = 'flex';
+    return;
+  }
+
+  /* ============================================================================
+   * 1. SEEDED RNG & 3D MATH LIBRARY (Column-Major OpenGL Conventions)
+   * ========================================================================== */
+  function createRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  const V3 = {
+    create: (x = 0, y = 0, z = 0) => [x, y, z],
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    scale: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ],
+    len: (a) => Math.hypot(a[0], a[1], a[2]),
+    norm: (a) => {
+      const l = Math.hypot(a[0], a[1], a[2]) || 1;
+      return [a[0] / l, a[1] / l, a[2] / l];
+    },
+    lerp: (a, b, t) => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t
+    ]
+  };
+
+  const M4 = {
+    identity() {
+      const m = new Float32Array(16);
+      m[0] = m[5] = m[10] = m[15] = 1;
+      return m;
+    },
+    multiply(a, b, out = new Float32Array(16)) {
+      const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+      const a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+      const a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+      const a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+      let b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3];
+      out[0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+      out[1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+      out[2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+      out[3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+
+      b0 = b[4]; b1 = b[5]; b2 = b[6]; b3 = b[7];
+      out[4] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+      out[5] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+      out[6] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+      out[7] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+
+      b0 = b[8]; b1 = b[9]; b2 = b[10]; b3 = b[11];
+      out[8] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+      out[9] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+      out[10] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+      out[11] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+
+      b0 = b[12]; b1 = b[13]; b2 = b[14]; b3 = b[15];
+      out[12] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+      out[13] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+      out[14] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+      out[15] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+      return out;
+    },
+    perspective(fovyRad, aspect, near, far) {
+      const f = 1 / Math.tan(fovyRad * 0.5);
+      const nf = 1 / (near - far);
+      const m = new Float32Array(16);
+      m[0] = f / aspect;
+      m[5] = f;
+      m[10] = (far + near) * nf;
+      m[11] = -1;
+      m[14] = 2 * far * near * nf;
+      return m;
+    },
+    lookAt(eye, target, up) {
+      const z = V3.norm(V3.sub(eye, target));
+      const x = V3.norm(V3.cross(up, z));
+      const y = V3.cross(z, x);
+      const m = new Float32Array(16);
+      m[0] = x[0]; m[1] = y[0]; m[2] = z[0]; m[3] = 0;
+      m[4] = x[1]; m[5] = y[1]; m[6] = z[1]; m[7] = 0;
+      m[8] = x[2]; m[9] = y[2]; m[10] = z[2]; m[11] = 0;
+      m[12] = -V3.dot(x, eye);
+      m[13] = -V3.dot(y, eye);
+      m[14] = -V3.dot(z, eye);
+      m[15] = 1;
+      return m;
+    },
+    translation(x, y, z) {
+      const m = M4.identity();
+      m[12] = x; m[13] = y; m[14] = z;
+      return m;
+    },
+    scaling(x, y, z) {
+      const m = new Float32Array(16);
+      m[0] = x; m[5] = y; m[10] = z; m[15] = 1;
+      return m;
+    },
+    rotationX(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const m = M4.identity();
+      m[5] = c; m[6] = s; m[9] = -s; m[10] = c;
+      return m;
+    },
+    rotationY(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const m = M4.identity();
+      m[0] = c; m[2] = -s; m[8] = s; m[10] = c;
+      return m;
+    },
+    rotationZ(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const m = M4.identity();
+      m[0] = c; m[1] = s; m[4] = -s; m[5] = c;
+      return m;
+    },
+    compose(tx, ty, tz, rx, ry, rz, sx = 1, sy = 1, sz = 1) {
+      let m = M4.translation(tx, ty, tz);
+      if (ry) m = M4.multiply(m, M4.rotationY(ry));
+      if (rx) m = M4.multiply(m, M4.rotationX(rx));
+      if (rz) m = M4.multiply(m, M4.rotationZ(rz));
+      if (sx !== 1 || sy !== 1 || sz !== 1) m = M4.multiply(m, M4.scaling(sx, sy, sz));
+      return m;
+    },
+    invert(a) {
+      const out = new Float32Array(16);
+      const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
+      const a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
+      const a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11];
+      const a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+      const b00 = a00 * a11 - a01 * a10;
+      const b01 = a00 * a12 - a02 * a10;
+      const b02 = a00 * a13 - a03 * a10;
+      const b03 = a01 * a12 - a02 * a11;
+      const b04 = a01 * a13 - a03 * a11;
+      const b05 = a02 * a13 - a03 * a12;
+      const b06 = a20 * a31 - a21 * a30;
+      const b07 = a20 * a32 - a22 * a30;
+      const b08 = a20 * a33 - a23 * a30;
+      const b09 = a21 * a32 - a22 * a31;
+      const b10 = a21 * a33 - a23 * a31;
+      const b11 = a22 * a33 - a23 * a32;
+
+      let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+      if (!det) return M4.identity();
+      det = 1 / det;
+
+      out[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det;
+      out[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+      out[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det;
+      out[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+      out[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det;
+      out[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+      out[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det;
+      out[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+      out[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det;
+      out[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+      out[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
+      out[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+      out[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
+      out[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+      out[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
+      out[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+      return out;
+    },
+    transformPoint(m, p) {
+      const x = p[0], y = p[1], z = p[2];
+      const w = m[3] * x + m[7] * y + m[11] * z + m[15] || 1;
+      return [
+        (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
+        (m[1] * x + m[5] * y + m[9] * z + m[13]) / w,
+        (m[2] * x + m[6] * y + m[10] * z + m[14]) / w
+      ];
+    },
+    transformDir(m, d) {
+      const x = d[0], y = d[1], z = d[2];
+      return [
+        m[0] * x + m[4] * y + m[8] * z,
+        m[1] * x + m[5] * y + m[9] * z,
+        m[2] * x + m[6] * y + m[10] * z
+      ];
+    }
+  };
+
+  function hexRgb(hex) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  /* ============================================================================
+   * 2. SHADER PROGRAMS (Atmospheric Sunset-Violet Sky + Low-Poly World Shader)
+   * ========================================================================== */
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      throw new Error('Shader compilation failed');
+    }
+    return sh;
+  }
+
+  function createProgram(vsSrc, fsSrc) {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error(gl.getProgramInfoLog(prog));
+      throw new Error('Program link failed');
+    }
+    return prog;
+  }
+
+  // Fullscreen procedural sky dome (warm orange sunset + misty twilight violet)
+  const skyProgram = createProgram(
+    `
+    attribute vec2 aPos;
+    varying vec2 vNdc;
+    void main() {
+      vNdc = aPos;
+      gl_Position = vec4(aPos, 0.9999, 1.0);
+    }
+    `,
+    `
+    precision highp float;
+    varying vec2 vNdc;
+    uniform mat4 uInvViewProj;
+    uniform vec3 uCamPos;
+    uniform vec3 uSunDir;
+    uniform float uTime;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float noise2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i);
+      float b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0));
+      float d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float amp = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += amp * noise2(p);
+        p = p * 2.05 + vec2(7.3, 4.1);
+        amp *= 0.5;
+      }
+      return v;
+    }
+
+    vec3 acesFilm(vec3 x) {
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
+    void main() {
+      vec4 farPt = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+      vec3 dir = normalize(farPt.xyz / farPt.w - uCamPos);
+
+      float y = dir.y;
+      float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+
+      // Deep misty-violet twilight sky above -> dusty rose-violet -> glowing warm sunset orange horizon
+      vec3 zenithCol   = vec3(0.11, 0.06, 0.25);
+      vec3 violetMid   = vec3(0.32, 0.17, 0.46);
+      vec3 roseMidCol  = vec3(0.70, 0.29, 0.38);
+      vec3 horizonCol  = vec3(1.04, 0.49, 0.22);
+      vec3 belowGlow   = vec3(0.60, 0.28, 0.40);
+      vec3 abyssCol    = vec3(0.18, 0.10, 0.30);
+
+      vec3 col;
+      if (y >= 0.0) {
+        vec3 lowBand = mix(horizonCol, roseMidCol, smoothstep(0.0, 0.12, y));
+        vec3 highBand = mix(violetMid, zenithCol, smoothstep(0.16, 0.56, y));
+        col = mix(lowBand, highBand, smoothstep(0.06, 0.26, y));
+      } else {
+        col = mix(horizonCol * 0.90, belowGlow, smoothstep(0.0, -0.11, y));
+        col = mix(col, abyssCol, smoothstep(-0.08, -0.45, y));
+      }
+
+      // Warm golden-orange sunset radiance concentrated near the sun & horizon (preserves deep violet elsewhere)
+      float horizonBand = exp(-abs(y - 0.02) * 6.8);
+      col += vec3(1.05, 0.44, 0.14) * pow(sunDot, 3.2) * (0.42 + 0.62 * horizonBand);
+      col += vec3(1.12, 0.72, 0.30) * pow(sunDot, 16.0) * 0.75;
+      col += vec3(1.25, 0.94, 0.62) * pow(sunDot, 110.0) * 1.10;
+
+      // Crisp warm sun disk
+      float sunDisk = smoothstep(0.9964, 0.9982, sunDot);
+      col = mix(col, vec3(1.60, 1.32, 0.88), sunDisk);
+
+      // Subtle high-altitude cirrus wisps catching warm orange & lavender light
+      if (y > 0.005) {
+        vec2 uv = dir.xz / (y + 0.24) * 1.15 + vec2(uTime * 0.006, -uTime * 0.002);
+        float wisp = fbm(uv * vec2(1.4, 2.6));
+        float wispMask = smoothstep(0.50, 0.78, wisp) * smoothstep(0.005, 0.10, y) * smoothstep(0.58, 0.16, y);
+        vec3 wispCol = mix(vec3(0.68, 0.36, 0.54), vec3(1.12, 0.68, 0.36), pow(sunDot, 1.8));
+        col = mix(col, wispCol, wispMask * 0.36);
+      }
+
+      // Delicate distant twilight stars in the misty violet upper sky
+      if (y > 0.14) {
+        vec2 starGrid = floor(dir.xz / (y + 0.32) * 95.0);
+        float rnd = hash21(starGrid);
+        if (rnd > 0.9935) {
+          float twinkle = 0.6 + 0.4 * sin(uTime * 2.2 + rnd * 90.0);
+          float fade = smoothstep(0.14, 0.42, y) * (1.0 - smoothstep(0.25, 0.80, sunDot));
+          col += vec3(0.98, 0.88, 1.0) * fade * twinkle * 0.60;
+        }
+      }
+
+      // Warm sunset mist ribbon right at the cloud-sea horizon
+      float seaHaze = exp(-abs(y + 0.03) * 10.5);
+      vec3 hazeTint = mix(vec3(0.46, 0.26, 0.50), vec3(1.06, 0.58, 0.28), pow(sunDot, 1.8) * 0.88);
+      col = mix(col, hazeTint, seaHaze * 0.34);
+
+      col = acesFilm(col * 0.94);
+      col = pow(col, vec3(1.0 / 2.2));
+      gl_FragColor = vec4(col, 1.0);
+    }
+    `
+  );
+
+  // Low-poly 3D world shader with faceted shading, warm sunset key + violet ambient,
+  // backlit canvas translucency, brass highlights, emissive glow, and directional aerial fog
+  const worldProgram = createProgram(
+    `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec3 aColor;
+    attribute vec2 aMat;
+
+    uniform mat4 uModel;
+    uniform mat4 uViewProj;
+
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNorm;
+    varying vec3 vColor;
+    varying vec2 vMat;
+
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      // Uniform / orthogonal transform safe normal transform (approx inverse transpose for non-uniform scale)
+      vWorldNorm = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm;
+      vColor = aColor;
+      vMat = aMat;
+      gl_Position = uViewProj * wp;
+    }
+    `,
+    `
+    precision highp float;
+
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNorm;
+    varying vec3 vColor;
+    varying vec2 vMat;
+
+    uniform vec3 uCamPos;
+    uniform vec3 uSunDir;
+    uniform float uAlpha;
+    uniform float uHighlight;
+    uniform float uEmissiveBoost;
+    uniform float uFogScale;
+
+    vec3 acesFilm(vec3 x) {
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
+    void main() {
+      vec3 N = normalize(vWorldNorm);
+      if (!gl_FrontFacing) N = -N;
+
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L = normalize(uSunDir);
+      vec3 H = normalize(L + V);
+
+      // Convert authored sRGB vertex color to linear space
+      vec3 albedo = pow(max(vColor, vec3(0.001)), vec3(2.2));
+      float metallic = clamp(vMat.x, 0.0, 1.0);
+      float emissive = max(vMat.y, 0.0);
+      float translucency = max(-vMat.y, 0.0);
+
+      // 1. Primary golden-orange sunset sun key light
+      float ndl = max(dot(N, L), 0.0);
+      vec3 sunLight = vec3(2.15, 1.06, 0.46) * ndl;
+
+      // 2. Warm amber cloud-deck key fill (illuminates hull details & sails cleanly from 360°)
+      vec3 fillDir = normalize(vec3(0.65, 0.44, 0.62));
+      float fillNdl = max(dot(N, fillDir), 0.0);
+      vec3 warmFill = vec3(0.76, 0.42, 0.28) * fillNdl;
+
+      // 3. Rich misty-violet sky / deep plum shadow hemisphere ambient
+      float hemi = N.y * 0.5 + 0.5;
+      vec3 skyAmb = mix(vec3(0.18, 0.11, 0.30), vec3(0.40, 0.23, 0.50), hemi);
+      // Warm orange underside reflection from sunset cloud sea
+      float underBounce = clamp(-N.y * 0.5 + 0.5, 0.0, 1.0) * 0.24;
+      vec3 ambient = skyAmb + vec3(0.56, 0.24, 0.18) * underBounce;
+
+      // 4. Backlit warm sunset translucency for canvas sails & pennant
+      vec3 transGlow = vec3(0.0);
+      if (translucency > 0.01) {
+        float backSun = pow(clamp(dot(-V, L) * 0.55 + 0.45, 0.0, 1.0), 2.0);
+        float wrap = clamp(dot(-N, L) * 0.65 + 0.35, 0.0, 1.0);
+        transGlow = albedo * vec3(1.68, 0.84, 0.34) * translucency * (0.45 + 0.88 * backSun * wrap);
+      }
+
+      // 5. Crisp steampunk brass specular + warm orange Fresnel rim light
+      float specPow = mix(14.0, 48.0, metallic);
+      float spec = pow(max(dot(N, H), 0.0), specPow) * mix(0.08, 0.92, metallic);
+      vec3 specCol = mix(vec3(1.0, 0.78, 0.52), albedo * 1.45 + vec3(0.38, 0.22, 0.06), metallic) * spec;
+
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+      float rimSun = smoothstep(-0.2, 0.85, dot(N, L) + 0.38);
+      vec3 rimCol = vec3(1.22, 0.62, 0.26) * fresnel * rimSun * (0.38 + 0.26 * metallic);
+
+      vec3 lit = albedo * (ambient + sunLight + warmFill) + transGlow + specCol + rimCol;
+
+      // 6. Emissive warm cabin windows, lanterns, boiler firebox, crisp white steam & beacon
+      if (emissive > 0.01) {
+        lit += albedo * emissive * (1.85 + uEmissiveBoost * 1.45);
+      }
+
+      // 7. Subtle warm interactive hover glint
+      if (uHighlight > 0.001) {
+        lit += vec3(0.46, 0.27, 0.14) * uHighlight * (0.45 + 0.85 * fresnel);
+      }
+
+      // 8. Directional sunset-orange / misty-violet aerial perspective fog matching the sky dome
+      vec3 viewDir = normalize(vWorldPos - uCamPos);
+      float sunAlign = max(dot(viewDir, L), 0.0);
+      vec3 fogViolet = mix(vec3(0.24, 0.14, 0.38), vec3(0.48, 0.26, 0.48), smoothstep(-0.24, 0.14, viewDir.y));
+      vec3 fogOrange = mix(vec3(0.98, 0.45, 0.20), vec3(1.12, 0.68, 0.32), pow(sunAlign, 2.2));
+      vec3 fogCol = mix(fogViolet, fogOrange, pow(sunAlign, 1.9) * 0.84);
+
+      float dist = length(vWorldPos - uCamPos);
+      float fogAmt = 1.0 - exp(-pow(max(dist - 15.0, 0.0) * 0.0145 * uFogScale, 1.45));
+      float valleyMist = smoothstep(-8.0, -25.0, vWorldPos.y) * 0.46 * uFogScale;
+      fogAmt = clamp(max(fogAmt, valleyMist), 0.0, 0.86);
+
+      lit = mix(lit, fogCol, fogAmt);
+
+      lit = acesFilm(lit * 0.95);
+      lit = pow(lit, vec3(1.0 / 2.2));
+      gl_FragColor = vec4(lit, uAlpha);
+    }
+    `
+  );
+
+  const skyLoc = {
+    aPos: gl.getAttribLocation(skyProgram, 'aPos'),
+    uInvViewProj: gl.getUniformLocation(skyProgram, 'uInvViewProj'),
+    uCamPos: gl.getUniformLocation(skyProgram, 'uCamPos'),
+    uSunDir: gl.getUniformLocation(skyProgram, 'uSunDir'),
+    uTime: gl.getUniformLocation(skyProgram, 'uTime')
+  };
+
+  const worldLoc = {
+    aPos: gl.getAttribLocation(worldProgram, 'aPos'),
+    aNorm: gl.getAttribLocation(worldProgram, 'aNorm'),
+    aColor: gl.getAttribLocation(worldProgram, 'aColor'),
+    aMat: gl.getAttribLocation(worldProgram, 'aMat'),
+    uModel: gl.getUniformLocation(worldProgram, 'uModel'),
+    uViewProj: gl.getUniformLocation(worldProgram, 'uViewProj'),
+    uCamPos: gl.getUniformLocation(worldProgram, 'uCamPos'),
+    uSunDir: gl.getUniformLocation(worldProgram, 'uSunDir'),
+    uAlpha: gl.getUniformLocation(worldProgram, 'uAlpha'),
+    uHighlight: gl.getUniformLocation(worldProgram, 'uHighlight'),
+    uEmissiveBoost: gl.getUniformLocation(worldProgram, 'uEmissiveBoost'),
+    uFogScale: gl.getUniformLocation(worldProgram, 'uFogScale')
+  };
+
+  const skyQuadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+  /* ============================================================================
+   * 3. LOW-POLY PROCEDURAL MESH BUILDER
+   * ========================================================================== */
+  const STRIDE_FLOATS = 11; // pos(3), norm(3), col(3), mat(2)
+
+  class MeshBuilder {
+    constructor(seed = 1337) {
+      this.data = [];
+      this.rng = createRng(seed);
+    }
+
+    _jitterColor(col, jitter = 0.035, ao = 1.0) {
+      const j = jitter > 0 ? (this.rng() - 0.5) * 2 * jitter : 0;
+      return [
+        clamp(col[0] * ao + j, 0.01, 1),
+        clamp(col[1] * ao + j * 0.85, 0.01, 1),
+        clamp(col[2] * ao + j * 0.75, 0.01, 1)
+      ];
+    }
+
+    addTri(p0, p1, p2, col, metallic = 0, emissive = 0, jitter = 0.025, ao = 1.0) {
+      const e1 = V3.sub(p1, p0);
+      const e2 = V3.sub(p2, p0);
+      const n = V3.norm(V3.cross(e1, e2));
+      const c = this._jitterColor(col, jitter, ao);
+      const d = this.data;
+      d.push(
+        p0[0], p0[1], p0[2], n[0], n[1], n[2], c[0], c[1], c[2], metallic, emissive,
+        p1[0], p1[1], p1[2], n[0], n[1], n[2], c[0], c[1], c[2], metallic, emissive,
+        p2[0], p2[1], p2[2], n[0], n[1], n[2], c[0], c[1], c[2], metallic, emissive
+      );
+    }
+
+    addQuad(p0, p1, p2, p3, col, metallic = 0, emissive = 0, jitter = 0.025, ao = 1.0) {
+      this.addTri(p0, p1, p2, col, metallic, emissive, jitter, ao);
+      this.addTri(p0, p2, p3, col, metallic, emissive, jitter * 0.6, ao);
+    }
+
+    addBox(cx, cy, cz, sx, sy, sz, col, metallic = 0, emissive = 0, jitter = 0.028, rotMat = null) {
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      const pts = [
+        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+        [-hx, -hy, hz],  [hx, -hy, hz],  [hx, hy, hz],  [-hx, hy, hz]
+      ].map((p) => {
+        if (rotMat) p = M4.transformDir(rotMat, p);
+        return [p[0] + cx, p[1] + cy, p[2] + cz];
+      });
+      const faces = [
+        [4, 5, 6, 7, 1.00], // +Z
+        [1, 0, 3, 2, 0.96], // -Z
+        [5, 1, 2, 6, 0.98], // +X
+        [0, 4, 7, 3, 0.94], // -X
+        [3, 7, 6, 2, 1.05], // +Y
+        [0, 1, 5, 4, 0.80]  // -Y
+      ];
+      for (const [a, b, c, d, ao] of faces) {
+        this.addQuad(pts[a], pts[b], pts[c], pts[d], col, metallic, emissive, jitter, ao);
+      }
+    }
+
+    // Cylinder / tapered frustum aligned along arbitrary axis from pA to pB
+    addCylinder(pA, pB, rA, rB, segs, col, metallic = 0, emissive = 0, jitter = 0.024, capA = true, capB = true) {
+      const axis = V3.sub(pB, pA);
+      const len = V3.len(axis);
+      if (len < 1e-5) return;
+      const dir = V3.scale(axis, 1 / len);
+      const ref = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = V3.norm(V3.cross(ref, dir));
+      const v = V3.cross(dir, u);
+
+      const ringA = [];
+      const ringB = [];
+      for (let i = 0; i < segs; i++) {
+        const ang = (i / segs) * Math.PI * 2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const radDir = [u[0] * ca + v[0] * sa, u[1] * ca + v[1] * sa, u[2] * ca + v[2] * sa];
+        ringA.push(V3.add(pA, V3.scale(radDir, rA)));
+        ringB.push(V3.add(pB, V3.scale(radDir, rB)));
+      }
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        this.addQuad(ringA[i], ringA[ni], ringB[ni], ringB[i], col, metallic, emissive, jitter, 1.0);
+        if (capA && rA > 1e-4) this.addTri(pA, ringA[ni], ringA[i], col, metallic, emissive, jitter, 0.88);
+        if (capB && rB > 1e-4) this.addTri(pB, ringB[i], ringB[ni], col, metallic, emissive, jitter, 1.04);
+      }
+    }
+
+    // Hollow ring / turbine shroud / brass collar
+    addRing(center, axisDir, rInner, rOuter, thickness, segs, col, metallic = 0.5, emissive = 0, jitter = 0.02) {
+      const dir = V3.norm(axisDir);
+      const ref = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = V3.norm(V3.cross(ref, dir));
+      const v = V3.cross(dir, u);
+      const halfT = thickness * 0.5;
+      const p0 = V3.sub(center, V3.scale(dir, halfT));
+      const p1 = V3.add(center, V3.scale(dir, halfT));
+
+      const o0 = [], o1 = [], i0 = [], i1 = [];
+      for (let k = 0; k < segs; k++) {
+        const a = (k / segs) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const rd = [u[0] * ca + v[0] * sa, u[1] * ca + v[1] * sa, u[2] * ca + v[2] * sa];
+        o0.push(V3.add(p0, V3.scale(rd, rOuter)));
+        o1.push(V3.add(p1, V3.scale(rd, rOuter)));
+        i0.push(V3.add(p0, V3.scale(rd, rInner)));
+        i1.push(V3.add(p1, V3.scale(rd, rInner)));
+      }
+      for (let k = 0; k < segs; k++) {
+        const nk = (k + 1) % segs;
+        this.addQuad(o0[k], o0[nk], o1[nk], o1[k], col, metallic, emissive, jitter, 1.0);
+        this.addQuad(i1[k], i1[nk], i0[nk], i0[k], col, metallic, emissive, jitter, 0.82);
+        this.addQuad(i0[k], i0[nk], o0[nk], o0[k], col, metallic, emissive, jitter, 0.94);
+        this.addQuad(o1[k], o1[nk], i1[nk], i1[k], col, metallic, emissive, jitter, 1.02);
+      }
+    }
+
+    // Faceted organic low-poly icosphere (for clouds, steam puffs, rocks, tree canopies)
+    addIcoSphere(cx, cy, cz, rx, ry, rz, subdiv, col, metallic = 0, emissive = 0, displace = 0.0, jitter = 0.03, flattenBottom = 0.0) {
+      const t = (1 + Math.sqrt(5)) / 2;
+      let verts = [
+        [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
+        [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+        [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]
+      ].map(V3.norm);
+
+      let faces = [
+        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+      ];
+
+      for (let s = 0; s < subdiv; s++) {
+        const midCache = new Map();
+        const getMid = (i1, i2) => {
+          const key = i1 < i2 ? `${i1}_${i2}` : `${i2}_${i1}`;
+          if (midCache.has(key)) return midCache.get(key);
+          const m = V3.norm(V3.lerp(verts[i1], verts[i2], 0.5));
+          const idx = verts.length;
+          verts.push(m);
+          midCache.set(key, idx);
+          return idx;
+        };
+        const nextFaces = [];
+        for (const [a, b, c] of faces) {
+          const ab = getMid(a, b);
+          const bc = getMid(b, c);
+          const ca = getMid(c, a);
+          nextFaces.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+        }
+        faces = nextFaces;
+      }
+
+      const deformed = verts.map((v) => {
+        const d = displace > 0 ? 1 + (this.rng() - 0.5) * 2 * displace : 1;
+        let x = v[0] * rx * d;
+        let y = v[1] * ry * d;
+        let z = v[2] * rz * d;
+        if (flattenBottom > 0 && y < 0) {
+          y *= (1 - flattenBottom);
+        }
+        return [cx + x, cy + y, cz + z];
+      });
+
+      for (const [a, b, c] of faces) {
+        const avgY = (verts[a][1] + verts[b][1] + verts[c][1]) / 3;
+        const ao = lerp(0.84, 1.04, avgY * 0.5 + 0.5);
+        this.addTri(deformed[a], deformed[b], deformed[c], col, metallic, emissive, jitter, ao);
+      }
+    }
+
+    // Genuine toothed low-poly steampunk gear with inner rim flange, rivet studs & spoked hub
+    addGear(center, axisDir, rInner, rOuter, toothHeight, thickness, teethCount, col, metallic = 0.55, brokenMask = null, rivetCol = null) {
+      const dir = V3.norm(axisDir);
+      const ref = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = V3.norm(V3.cross(ref, dir));
+      const v = V3.cross(dir, u);
+      const rotMat = new Float32Array([
+        u[0], u[1], u[2], 0,
+        v[0], v[1], v[2], 0,
+        dir[0], dir[1], dir[2], 0,
+        0, 0, 0, 1
+      ]);
+
+      // Main rim ring + recessed inner flange lip
+      const rimSegs = Math.max(14, teethCount);
+      this.addRing(center, dir, rInner, rOuter, thickness, rimSegs, col, metallic, 0, 0.03);
+      const lipOffset = thickness * 0.48;
+      this.addRing(V3.add(center, V3.scale(dir,  lipOffset)), dir, rInner * 0.96, rInner * 1.12, thickness * 0.22, rimSegs, rivetCol || col, metallic + 0.1, 0, 0.02);
+      this.addRing(V3.add(center, V3.scale(dir, -lipOffset)), dir, rInner * 0.96, rInner * 1.12, thickness * 0.22, rimSegs, rivetCol || col, metallic + 0.1, 0, 0.02);
+
+      // Inner hub + central axle boss
+      const hubR = rInner * 0.42;
+      this.addRing(center, dir, hubR * 0.42, hubR, thickness * 1.35, 10, col, metallic, 0, 0.025);
+      this.addCylinder(
+        V3.sub(center, V3.scale(dir, thickness * 0.85)),
+        V3.add(center, V3.scale(dir, thickness * 0.85)),
+        hubR * 0.36, hubR * 0.36, 8, rivetCol || col, metallic + 0.12, 0, 0.02
+      );
+
+      // Spokes connecting hub to rim + rivet studs at rim joints
+      const spokes = Math.min(8, Math.max(5, Math.round(teethCount / 2.6)));
+      for (let i = 0; i < spokes; i++) {
+        if (brokenMask && brokenMask.missingSpokes && brokenMask.missingSpokes.has(i)) continue;
+        const a = (i / spokes) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const radDir = [u[0] * ca + v[0] * sa, u[1] * ca + v[1] * sa, u[2] * ca + v[2] * sa];
+        const pStart = V3.add(center, V3.scale(radDir, hubR * 0.85));
+        const pEnd = V3.add(center, V3.scale(radDir, rInner * 1.04));
+        this.addCylinder(pStart, pEnd, thickness * 0.34, thickness * 0.26, 6, col, metallic, 0, 0.025);
+        // Subtle rivet boss where spoke meets rim
+        if (rivetCol) {
+          const rPos = V3.add(center, V3.scale(radDir, (rInner + rOuter) * 0.5));
+          const rSize = thickness * 0.22;
+          this.addBox(rPos[0], rPos[1], rPos[2], rSize, rSize, thickness * 1.18, rivetCol, metallic + 0.15, 0, 0.01, rotMat);
+        }
+      }
+
+      // Extruded cog teeth around outer circumference
+      const toothWidth = (2 * Math.PI * rOuter / teethCount) * 0.46;
+      for (let i = 0; i < teethCount; i++) {
+        if (brokenMask && brokenMask.missingTeeth && brokenMask.missingTeeth.has(i)) continue;
+        const a = (i / teethCount) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const localM = M4.multiply(rotMat, M4.rotationZ(a));
+        const dist = rOuter + toothHeight * 0.44;
+        const toothPos = V3.add(center, [
+          (u[0] * ca + v[0] * sa) * dist,
+          (u[1] * ca + v[1] * sa) * dist,
+          (u[2] * ca + v[2] * sa) * dist
+        ]);
+        this.addBox(
+          toothPos[0], toothPos[1], toothPos[2],
+          toothHeight, toothWidth, thickness * 0.90,
+          col, metallic, 0, 0.03, localM
+        );
+      }
+    }
+
+    // Multi-segment bent steam pipe with flanged brass collars at elbow joints
+    addTubePath(points, radius, segs, col, metallic = 0.72, flangeCol = null) {
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1];
+        this.addCylinder(a, b, radius, radius, segs, col, metallic, 0, 0.02);
+        if (i > 0) {
+          this.addIcoSphere(a[0], a[1], a[2], radius * 1.12, radius * 1.12, radius * 1.12, 0, flangeCol || col, metallic + 0.08, 0, 0, 0.015);
+          if (flangeCol) {
+            const d = V3.sub(b, a);
+            this.addRing(V3.lerp(a, b, 0.14), d, radius * 0.9, radius * 1.48, radius * 0.65, segs, flangeCol, 0.88, 0, 0.015);
+          }
+        }
+      }
+    }
+
+    // Collar ring accented with protruding low-poly rivet studs
+    addRivetedRing(center, axisDir, rInner, rOuter, thickness, segs, col, rivetCount, rivetCol, metallic = 0.85) {
+      this.addRing(center, axisDir, rInner, rOuter, thickness, segs, col, metallic, 0, 0.018);
+      const dir = V3.norm(axisDir);
+      const ref = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = V3.norm(V3.cross(ref, dir));
+      const v = V3.cross(dir, u);
+      const studR = Math.max(0.018, thickness * 0.24);
+      for (let k = 0; k < rivetCount; k++) {
+        const a = (k / rivetCount) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const pos = V3.add(center, [
+          (u[0] * ca + v[0] * sa) * (rOuter + studR * 0.35),
+          (u[1] * ca + v[1] * sa) * (rOuter + studR * 0.35),
+          (u[2] * ca + v[2] * sa) * (rOuter + studR * 0.35)
+        ]);
+        this.addBox(pos[0], pos[1], pos[2], studR * 1.4, studR * 1.4, studR * 1.4, rivetCol, 0.92, 0, 0.01);
+      }
+    }
+
+    // Authentic sailing-ship rope shroud ladder (ratlines) between two shrouds
+    addRatlineLadder(botA, botB, topA, topB, rungs, ropeCol) {
+      this.addCylinder(botA, topA, 0.018, 0.016, 4, ropeCol, 0.05, 0, 0.01, false, false);
+      this.addCylinder(botB, topB, 0.018, 0.016, 4, ropeCol, 0.05, 0, 0.01, false, false);
+      const botM = V3.lerp(botA, botB, 0.5);
+      const topM = V3.lerp(topA, topB, 0.5);
+      this.addCylinder(botM, topM, 0.015, 0.014, 4, ropeCol, 0.05, 0, 0.01, false, false);
+      for (let r = 1; r <= rungs; r++) {
+        const t = r / (rungs + 1);
+        const pL = V3.lerp(botA, topA, t);
+        const pR = V3.lerp(botB, topB, t);
+        this.addCylinder(pL, pR, 0.011, 0.011, 4, ropeCol, 0.05, 0, 0.01, false, false);
+      }
+    }
+
+    // Steampunk multi-pane glowing mullioned window frame
+    addMullionedWindow(cx, cy, cz, width, height, faceNormal, frameCol, glassCol, emissive = 1.05) {
+      const n = V3.norm(faceNormal);
+      const up = [0, 1, 0];
+      const right = V3.norm(V3.cross(up, n));
+      const rotMat = new Float32Array([
+        right[0], right[1], right[2], 0,
+        up[0], up[1], up[2], 0,
+        n[0], n[1], n[2], 0,
+        0, 0, 0, 1
+      ]);
+      // Outer recessed brass frame
+      this.addBox(cx, cy, cz, width + 0.08, height + 0.08, 0.06, frameCol, 0.78, 0, 0.01, rotMat);
+      // Glowing glass pane slightly proud of outer frame
+      const gp = V3.add([cx, cy, cz], V3.scale(n, 0.018));
+      this.addBox(gp[0], gp[1], gp[2], width - 0.01, height - 0.01, 0.035, glassCol, 0.05, emissive, 0.01, rotMat);
+      // Cross-bar muntin mullions (vertical + horizontal lattice bars)
+      const mp = V3.add([cx, cy, cz], V3.scale(n, 0.034));
+      this.addBox(mp[0], mp[1], mp[2], 0.026, height + 0.02, 0.024, frameCol, 0.82, 0, 0.01, rotMat);
+      this.addBox(mp[0], mp[1], mp[2], width + 0.02, 0.026, 0.024, frameCol, 0.82, 0, 0.01, rotMat);
+      // Lower wooden/brass window sill ledge
+      const sp = V3.add([cx, cy - height * 0.5 - 0.04, cz], V3.scale(n, 0.03));
+      this.addBox(sp[0], sp[1], sp[2], width + 0.12, 0.045, 0.09, frameCol, 0.75, 0, 0.01, rotMat);
+    }
+
+    upload(usage = gl.STATIC_DRAW) {
+      const arr = new Float32Array(this.data);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, arr, usage);
+      return {
+        buffer: buf,
+        vertexCount: arr.length / STRIDE_FLOATS
+      };
+    }
+  }
+
+  /* ============================================================================
+   * 4. COLOR PALETTE (Warm Orange & Misty Violet Steampunk)
+   * ========================================================================== */
+  const C = {
+    woodDark:    hexRgb('#48261B'),
+    woodMid:     hexRgb('#76422A'),
+    woodWarm:    hexRgb('#97593A'),
+    woodLight:   hexRgb('#BC7C52'),
+    woodTrim:    hexRgb('#C98F5D'),
+    deckPlankA:  hexRgb('#A66A42'),
+    deckPlankB:  hexRgb('#8E5534'),
+    brassBright: hexRgb('#F4BF68'),
+    brassMid:    hexRgb('#CE8A3D'),
+    copper:      hexRgb('#B86239'),
+    copperDark:  hexRgb('#8C472B'),
+    ironDark:    hexRgb('#393044'),
+    ironMid:     hexRgb('#554962'),
+    roofSlate:   hexRgb('#48365A'),
+    roofCopper:  hexRgb('#5C4366'),
+    dialWhite:   hexRgb('#FAF0DD'),
+    navRed:      hexRgb('#FF6847'),
+    navTeal:     hexRgb('#7CF0C4'),
+    canvasCream: hexRgb('#F4E2C6'),
+    canvasShade: hexRgb('#DFC198'),
+    mailRed:     hexRgb('#D45A38'),
+    mailSeal:    hexRgb('#C43E32'),
+    leather:     hexRgb('#7C4026'),
+    lanternGlow: hexRgb('#FFCE6B'),
+    fireGlow:    hexRgb('#FF7A29'),
+    rope:        hexRgb('#593C2D'),
+    cloudLight:  hexRgb('#FFE4C6'),
+    cloudMid:    hexRgb('#E8B8B0'),
+    cloudViolet: hexRgb('#B68BA6'),
+    steamWhite:  hexRgb('#FFF4E6'),
+    rockDark:    hexRgb('#4D3B61'),
+    rockMid:     hexRgb('#6A5078'),
+    rockWarm:    hexRgb('#94666A'),
+    grassGold:   hexRgb('#C97E46'),
+    grassWarm:   hexRgb('#A85D3D'),
+    pineDark:    hexRgb('#55405A'),
+    pineWarm:    hexRgb('#8D584B'),
+    ruinIron:    hexRgb('#584764'),
+    ruinRust:    hexRgb('#9C5742'),
+    ruinBrass:   hexRgb('#C4804B'),
+    waterfall:   hexRgb('#F9DAC5')
+  };
+
+  /* ============================================================================
+   * 5. BUILD THE HERO FLOATING MAIL SHIP (木质帆布浮空邮船)
+   * ========================================================================== */
+  function buildShipStatic() {
+    const mb = new MeshBuilder(2026);
+
+    // --- A. 9-Station Sculpted Galleon Hull with Curved Sheer, Exterior Timber Ribs & Balustrades ---
+    // Each station: [x, keelY, lowY, midY, railY, deckY, lowW, midW, topW]
+    const stations = [
+      [-3.12, -0.28,  0.04,  0.58,  1.22, 0.88, 0.52, 0.94, 0.86],
+      [-2.58, -0.58, -0.18,  0.40,  1.14, 0.82, 0.72, 1.14, 1.04],
+      [-1.92, -0.82, -0.38,  0.22,  0.98, 0.70, 0.88, 1.30, 1.19],
+      [-1.12, -0.96, -0.49,  0.13,  0.76, 0.44, 0.96, 1.38, 1.27],
+      [-0.25, -0.98, -0.50,  0.12,  0.75, 0.44, 0.97, 1.39, 1.28],
+      [ 0.65, -0.94, -0.46,  0.15,  0.78, 0.46, 0.90, 1.32, 1.21],
+      [ 1.55, -0.78, -0.32,  0.25,  0.88, 0.53, 0.66, 1.04, 0.96],
+      [ 2.38, -0.52, -0.10,  0.40,  1.00, 0.64, 0.36, 0.62, 0.56],
+      [ 3.04, -0.22,  0.14,  0.58,  1.12, 0.76, 0.14, 0.24, 0.21]
+    ];
+
+    for (let i = 0; i < stations.length - 1; i++) {
+      const a = stations[i];
+      const b = stations[i + 1];
+      for (const side of [1, -1]) {
+        const aK = [a[0], a[1], side * 0.10];
+        const aL = [a[0], a[2], side * a[6]];
+        const aM = [a[0], a[3], side * a[7]];
+        const aT = [a[0], a[4], side * a[8]];
+        const aD = [a[0], a[5], side * (a[8] - 0.12)];
+
+        const bK = [b[0], b[1], side * 0.10];
+        const bL = [b[0], b[2], side * b[6]];
+        const bM = [b[0], b[3], side * b[7]];
+        const bT = [b[0], b[4], side * b[8]];
+        const bD = [b[0], b[5], side * (b[8] - 0.12)];
+
+        if (side === 1) {
+          mb.addQuad(aK, bK, bL, aL, C.woodDark, 0.08, 0, 0.022, 0.84);
+          mb.addQuad(aL, bL, bM, aM, C.woodMid,  0.10, 0, 0.022, 0.96);
+          mb.addQuad(aM, bM, bT, aT, C.woodWarm, 0.12, 0, 0.022, 1.03);
+          mb.addQuad(aT, bT, bD, aD, C.woodLight, 0.1, 0, 0.018, 0.94);
+        } else {
+          mb.addQuad(bK, aK, aL, bL, C.woodDark, 0.08, 0, 0.022, 0.84);
+          mb.addQuad(bL, aL, aM, bM, C.woodMid,  0.10, 0, 0.022, 0.96);
+          mb.addQuad(bM, aM, aT, bT, C.woodWarm, 0.12, 0, 0.022, 1.03);
+          mb.addQuad(bT, aT, aD, bD, C.woodLight, 0.1, 0, 0.018, 0.94);
+        }
+
+        // Upper & lower brass-riveted horizontal hull strakes (rub-rails)
+        mb.addCylinder(
+          [a[0], a[3] + 0.04, side * (a[7] + 0.035)],
+          [b[0], b[3] + 0.04, side * (b[7] + 0.035)],
+          0.042, 0.042, 6, C.brassMid, 0.78, 0, 0.014
+        );
+        mb.addCylinder(
+          [a[0], a[2] + 0.03, side * (a[6] + 0.03)],
+          [b[0], b[2] + 0.03, side * (b[6] + 0.03)],
+          0.030, 0.030, 5, C.woodDark, 0.15, 0, 0.015
+        );
+        // Brass rivet studs along the mid hull strake
+        const midPt = V3.lerp(
+          [a[0], a[3] + 0.04, side * (a[7] + 0.068)],
+          [b[0], b[3] + 0.04, side * (b[7] + 0.068)],
+          0.5
+        );
+        mb.addBox(midPt[0], midPt[1], midPt[2], 0.042, 0.042, 0.042, C.brassBright, 0.92, 0, 0.01);
+
+        // Raised sculpted gunwale rail cap + openwork wooden handrail balusters!
+        mb.addCylinder(
+          [a[0], a[4] + 0.02, side * a[8]],
+          [b[0], b[4] + 0.02, side * b[8]],
+          0.056, 0.056, 6, C.woodTrim, 0.14, 0, 0.018
+        );
+        // Elevated open handrail on stern & fore sheer sections
+        const railLift = 0.21;
+        mb.addCylinder(
+          [a[0], a[4] + railLift, side * (a[8] - 0.02)],
+          [b[0], b[4] + railLift, side * (b[8] - 0.02)],
+          0.030, 0.030, 5, C.woodLight, 0.16, 0, 0.015
+        );
+        // Vertical baluster posts along the rail
+        for (const frac of [0.25, 0.75]) {
+          const px = lerp(a[0], b[0], frac);
+          const py = lerp(a[4], b[4], frac);
+          const pz = side * (lerp(a[8], b[8], frac) - 0.02);
+          mb.addCylinder([px, py + 0.02, pz], [px, py + railLift, pz], 0.020, 0.020, 5, C.brassMid, 0.72, 0, 0.015);
+        }
+
+        // Exterior curved wooden framing ribs at each station
+        if (i >= 1 && i <= stations.length - 2) {
+          mb.addCylinder(
+            [a[0], a[2] + 0.02, side * (a[6] + 0.02)],
+            [a[0], a[3] + 0.02, side * (a[7] + 0.02)],
+            0.032, 0.036, 5, C.woodDark, 0.12, 0, 0.015
+          );
+          mb.addCylinder(
+            [a[0], a[3] + 0.02, side * (a[7] + 0.02)],
+            [a[0], a[4] + 0.01, side * (a[8] + 0.02)],
+            0.036, 0.032, 5, C.woodDark, 0.12, 0, 0.015
+          );
+        }
+      }
+
+      // Bottom keel bridge + heavy oak keel timber spine
+      mb.addQuad(
+        [a[0], a[1], -0.10], [a[0], a[1], 0.10], [b[0], b[1], 0.10], [b[0], b[1], -0.10],
+        C.woodDark, 0.05, 0, 0.02, 0.75
+      );
+      mb.addCylinder([a[0], a[1] - 0.03, 0], [b[0], b[1] - 0.03, 0], 0.075, 0.075, 6, C.woodDark, 0.1, 0, 0.015);
+
+      // Multi-strip inlaid wooden deck planking (3 longitudinal plank strips per bay)
+      for (let strip = -1; strip <= 1; strip++) {
+        const t0 = (strip + 1) / 3;
+        const t1 = (strip + 2) / 3;
+        const aW = a[8] - 0.12, bW = b[8] - 0.12;
+        const az0 = lerp(-aW, aW, t0), az1 = lerp(-aW, aW, t1);
+        const bz0 = lerp(-bW, bW, t0), bz1 = lerp(-bW, bW, t1);
+        const pCol = (i + strip) % 2 === 0 ? C.deckPlankA : C.deckPlankB;
+        mb.addQuad([a[0], a[5], az0], [b[0], b[5], bz0], [b[0], b[5], bz1], [a[0], a[5], az1], pCol, 0.06, 0, 0.02, 1.0);
+      }
+    }
+
+    // Stern Transom Closure + Cantilevered Carved Captain's Stern Gallery Balcony!
+    const st = stations[0];
+    mb.addQuad([st[0], st[1], -0.10], [st[0], st[2], -st[6]], [st[0], st[2], st[6]], [st[0], st[1], 0.10], C.woodDark, 0.1, 0, 0.02, 0.85);
+    mb.addQuad([st[0], st[2], -st[6]], [st[0], st[3], -st[7]], [st[0], st[3], st[7]], [st[0], st[2], st[6]], C.woodMid, 0.1, 0, 0.02, 0.94);
+    mb.addQuad([st[0], st[3], -st[7]], [st[0], st[4], -st[8]], [st[0], st[4], st[8]], [st[0], st[3], st[7]], C.woodWarm, 0.12, 0, 0.02, 1.0);
+    // Decorative brass transom arch trim
+    mb.addCylinder([st[0] - 0.02, st[3] + 0.04, -st[7]], [st[0] - 0.02, st[3] + 0.04, st[7]], 0.042, 0.042, 6, C.brassBright, 0.85);
+
+    // Cantilevered Stern Walk Balcony (x = -3.05 -> -3.48, y = 0.86)
+    mb.addBox(-3.26, 0.88, 0, 0.44, 0.07, 1.56, C.woodLight, 0.1, 0, 0.02);
+    // Carved underside wooden corbel brackets supporting the balcony
+    for (const cz of [-0.62, -0.22, 0.22, 0.62]) {
+      mb.addCylinder([-3.06, 0.56, cz], [-3.44, 0.86, cz], 0.042, 0.032, 5, C.woodDark, 0.12);
+    }
+    // Stern balcony balustrade railing
+    mb.addCylinder([-3.46, 1.24, -0.76], [-3.46, 1.24, 0.76], 0.032, 0.032, 6, C.woodTrim, 0.18);
+    mb.addCylinder([-3.46, 1.24,  0.76], [-3.04, 1.24, 0.84], 0.032, 0.032, 6, C.woodTrim, 0.18);
+    mb.addCylinder([-3.46, 1.24, -0.76], [-3.04, 1.24, -0.84], 0.032, 0.032, 6, C.woodTrim, 0.18);
+    for (let k = -3; k <= 3; k++) {
+      const bz = k * 0.24;
+      mb.addCylinder([-3.46, 0.90, bz], [-3.46, 1.24, bz], 0.022, 0.020, 5, C.brassMid, 0.78);
+    }
+
+    // Sharp Carved Prow Nose Cone (x = 3.04 -> 3.74)
+    const bow = stations[stations.length - 1];
+    const prowTip = [3.74, 1.00, 0];
+    const prowKeel = [3.46, 0.22, 0];
+    for (const side of [1, -1]) {
+      const bK = [bow[0], bow[1], side * 0.10];
+      const bL = [bow[0], bow[2], side * bow[6]];
+      const bM = [bow[0], bow[3], side * bow[7]];
+      const bT = [bow[0], bow[4], side * bow[8]];
+      if (side === 1) {
+        mb.addTri(bK, prowKeel, bL, C.woodDark, 0.1, 0, 0.02, 0.88);
+        mb.addTri(bL, prowKeel, prowTip, C.woodMid, 0.1, 0, 0.02, 0.96);
+        mb.addTri(bL, prowTip, bM, C.woodMid, 0.1, 0, 0.02, 0.98);
+        mb.addTri(bM, prowTip, bT, C.woodWarm, 0.12, 0, 0.02, 1.04);
+      } else {
+        mb.addTri(prowKeel, bK, bL, C.woodDark, 0.1, 0, 0.02, 0.88);
+        mb.addTri(prowKeel, bL, prowTip, C.woodMid, 0.1, 0, 0.02, 0.96);
+        mb.addTri(prowTip, bL, bM, C.woodMid, 0.1, 0, 0.02, 0.98);
+        mb.addTri(prowTip, bM, bT, C.woodWarm, 0.12, 0, 0.02, 1.04);
+      }
+      // Twin stowed iron & brass bow anchors tucked neatly at the prow hawseholes!
+      const ax = 2.66, ay = 0.56, az = side * 0.54;
+      mb.addRing([ax, ay + 0.16, az], [0, 0, side], 0.055, 0.095, 0.04, 6, C.brassBright, 0.86);
+      mb.addCylinder([ax, ay + 0.14, az + side * 0.05], [ax - 0.04, ay - 0.24, az + side * 0.08], 0.028, 0.026, 5, C.ironDark, 0.6);
+      mb.addCylinder([ax - 0.14, ay + 0.05, az + side * 0.06], [ax + 0.14, ay + 0.05, az + side * 0.06], 0.024, 0.024, 5, C.woodDark, 0.2);
+      mb.addCylinder([ax - 0.04, ay - 0.24, az + side * 0.08], [ax - 0.20, ay - 0.10, az + side * 0.08], 0.025, 0.012, 5, C.ironMid, 0.62);
+      mb.addCylinder([ax - 0.04, ay - 0.24, az + side * 0.08], [ax + 0.12, ay - 0.10, az + side * 0.08], 0.025, 0.012, 5, C.ironMid, 0.62);
+    }
+    mb.addTri([bow[0], bow[4], -bow[8]], [bow[0], bow[4], bow[8]], prowTip, C.deckPlankA, 0.08, 0, 0.02, 1.02);
+    // Brass cutwater stem bar along the sharp prow edge
+    mb.addCylinder(prowKeel, prowTip, 0.042, 0.036, 6, C.brassBright, 0.88);
+
+    // --- B. Integrated Tapered Keel Fin & Riveted Brass Aether-Ballast Nacelle ---
+    mb.addCylinder([-1.58, -0.96, 0], [1.38, -0.96, 0], 0.23, 0.21, 10, C.copper, 0.70, 0, 0.018);
+    mb.addCylinder([-1.58, -0.96, 0], [-2.18, -0.78, 0], 0.23, 0.04, 10, C.brassMid, 0.82, 0, 0.018);
+    mb.addCylinder([ 1.38, -0.96, 0], [ 2.04, -0.75, 0], 0.21, 0.04, 10, C.brassMid, 0.82, 0, 0.018);
+    // Longitudinal ventral dorsal brass stabilizer fin beneath keel nacelle
+    mb.addBox(-0.18, -1.21, 0, 2.35, 0.12, 0.055, C.brassMid, 0.80, 0, 0.015);
+    for (const bx of [-1.10, -0.18, 0.76]) {
+      mb.addRivetedRing([bx, -0.96, 0], [1, 0, 0], 0.20, 0.28, 0.08, 10, C.brassBright, 6, C.copperDark, 0.90);
+      for (const side of [1, -1]) {
+        mb.addCylinder([bx, -0.92, side * 0.20], [bx, -0.58, side * 0.64], 0.036, 0.036, 5, C.brassMid, 0.78);
+        mb.addCylinder([bx - 0.12, -0.92, side * 0.18], [bx + 0.12, -0.56, side * 0.58], 0.022, 0.022, 4, C.ironMid, 0.65);
+      }
+    }
+    // Glowing warm aether core lens + protective brass cage rings underneath
+    mb.addIcoSphere(-0.18, -1.18, 0, 0.20, 0.11, 0.20, 1, C.lanternGlow, 0.2, 1.15, 0, 0.01);
+    mb.addRing([-0.18, -1.16, 0], [0, 1, 0], 0.18, 0.24, 0.045, 8, C.brassBright, 0.90);
+
+    // --- C. Riveted Brass Portholes & Layered 3D Winged Air Mail Emblem ---
+    const portholeData = [
+      [-1.78, 0.56, 1.24],
+      [-0.45, 0.34, 1.37],
+      [ 1.32, 0.38, 1.14]
+    ];
+    for (const side of [1, -1]) {
+      for (const [px, py, pDist] of portholeData) {
+        const pz = side * pDist;
+        mb.addRivetedRing([px, py, pz], [0, 0, side], 0.12, 0.20, 0.075, 10, C.brassBright, 6, C.copperDark, 0.88);
+        mb.addCylinder([px, py, pz - side * 0.02], [px, py, pz + side * 0.025], 0.12, 0.12, 10, C.lanternGlow, 0.1, 0.98, 0.01);
+        // Delicate brass cross-guard over porthole glass
+        mb.addBox(px, py, pz + side * 0.036, 0.22, 0.022, 0.018, C.brassMid, 0.85, 0, 0.01);
+        mb.addBox(px, py, pz + side * 0.036, 0.022, 0.22, 0.018, C.brassMid, 0.85, 0, 0.01);
+      }
+
+      // 3D Sculpted Winged Envelope "Air Mail" Crest Plaque on Midship Hull Flanks
+      const ex = 0.44, ey = 0.38, ez = side * 1.36;
+      // Brass backing bevel plate
+      mb.addBox(ex, ey, ez, 0.68, 0.44, 0.05, C.brassMid, 0.82, 0, 0.01);
+      // Cream envelope body + folded triangular top flap bevel + terracotta mail band + wax seal
+      mb.addBox(ex, ey, ez + side * 0.028, 0.58, 0.35, 0.04, C.canvasCream, 0.08, 0, 0.01);
+      mb.addBox(ex, ey, ez + side * 0.048, 0.54, 0.055, 0.024, C.mailRed, 0.15, 0, 0.01);
+      mb.addCylinder([ex - 0.27, ey + 0.16, ez + side * 0.05], [ex, ey - 0.02, ez + side * 0.05], 0.016, 0.016, 4, C.brassMid, 0.78);
+      mb.addCylinder([ex + 0.27, ey + 0.16, ez + side * 0.05], [ex, ey - 0.02, ez + side * 0.05], 0.016, 0.016, 4, C.brassMid, 0.78);
+      mb.addCylinder([ex, ey - 0.02, ez + side * 0.042], [ex, ey - 0.02, ez + side * 0.072], 0.078, 0.072, 8, C.mailSeal, 0.3, 0, 0.01);
+      // 3-tiered sweeping sculpted golden brass wings on both sides of the envelope!
+      for (const dirX of [-1, 1]) {
+        mb.addBox(ex + dirX * 0.48, ey + 0.10, ez + side * 0.01, 0.38, 0.085, 0.045, C.brassBright, 0.90, 0, 0.01, M4.rotationZ(dirX * 0.20));
+        mb.addBox(ex + dirX * 0.45, ey + 0.01, ez + side * 0.01, 0.32, 0.075, 0.042, C.brassBright, 0.88, 0, 0.01, M4.rotationZ(dirX * 0.12));
+        mb.addBox(ex + dirX * 0.40, ey - 0.08, ez + side * 0.01, 0.24, 0.068, 0.038, C.brassMid,    0.85, 0, 0.01, M4.rotationZ(dirX * 0.04));
+      }
+    }
+
+    // --- D. Bowsprit, Catwalk Grate, Martingale Spar, Winged Figurehead & Caged Bow Lantern ---
+    mb.addCylinder([2.62, 0.82, 0], [5.52, 1.94, 0], 0.135, 0.052, 10, C.woodLight, 0.12, 0, 0.018);
+    mb.addRivetedRing([3.58, 1.19, 0], [2.9, 1.12, 0], 0.095, 0.155, 0.09, 8, C.brassBright, 6, C.copperDark, 0.88);
+    mb.addRivetedRing([4.66, 1.61, 0], [2.9, 1.12, 0], 0.070, 0.125, 0.08, 8, C.brassBright, 6, C.copperDark, 0.88);
+    // Bowsprit underside dolphin-striker martingale spar & tension stays
+    mb.addCylinder([4.35, 1.49, 0], [4.35, 0.88, 0], 0.034, 0.022, 6, C.brassMid, 0.78);
+    mb.addCylinder([3.52, 0.48, 0], [4.35, 0.88, 0], 0.016, 0.016, 4, C.rope, 0.05, 0, 0.01, false, false);
+    mb.addCylinder([4.35, 0.88, 0], [5.44, 1.90, 0], 0.016, 0.016, 4, C.rope, 0.05, 0, 0.01, false, false);
+    // Bowsprit mini timber catwalk slats
+    for (let s = 0; s < 5; s++) {
+      const p = V3.lerp([3.20, 1.06, 0], [4.55, 1.58, 0], s / 4);
+      mb.addBox(p[0], p[1] + 0.09, 0, 0.14, 0.032, 0.34, C.woodTrim, 0.12, 0, 0.015, M4.rotationZ(0.36));
+    }
+    // Sculpted Gilded Winged Albatross / Sky-Courier Figurehead under the Prow!
+    mb.addIcoSphere(3.68, 0.74, 0, 0.24, 0.16, 0.14, 1, C.brassBright, 0.92, 0, 0, 0.015);
+    mb.addCylinder([3.78, 0.78, 0], [4.18, 0.92, 0], 0.10, 0.02, 6, C.brassBright, 0.92);
+    for (const side of [1, -1]) {
+      // Swept multi-feather gilded figurehead wings
+      mb.addBox(3.54, 0.82, side * 0.26, 0.56, 0.12, 0.055, C.brassBright, 0.92, 0, 0.01, M4.compose(0, 0, 0, side * 0.32, side * -0.45, 0.36));
+      mb.addBox(3.44, 0.71, side * 0.22, 0.46, 0.10, 0.050, C.brassMid,    0.88, 0, 0.01, M4.compose(0, 0, 0, side * 0.25, side * -0.38, 0.28));
+    }
+    // Caged Hanging Brass Bow Lantern
+    mb.addCylinder([5.15, 1.80, 0], [5.15, 1.50, 0], 0.022, 0.022, 5, C.ironDark, 0.65);
+    mb.addIcoSphere(5.15, 1.35, 0, 0.11, 0.15, 0.11, 1, C.lanternGlow, 0.1, 1.25, 0, 0.01);
+    mb.addRing([5.15, 1.49, 0], [0, 1, 0], 0.04, 0.14, 0.05, 8, C.brassBright, 0.90);
+    mb.addRing([5.15, 1.21, 0], [0, 1, 0], 0.04, 0.12, 0.04, 8, C.brassBright, 0.90);
+    for (let b = 0; b < 4; b++) {
+      const ba = (b / 4) * Math.PI * 2;
+      mb.addCylinder([5.15 + Math.cos(ba) * 0.11, 1.21, Math.sin(ba) * 0.11], [5.15 + Math.cos(ba) * 0.12, 1.49, Math.sin(ba) * 0.12], 0.012, 0.012, 4, C.brassMid, 0.85);
+    }
+
+    // --- E. Cozy Detailed Stern Postal Cabin (Mullioned Windows, Shingled Roof, Skylight Cupola) ---
+    mb.addBox(-2.22, 1.28, 0, 1.48, 0.96, 1.66, C.woodWarm, 0.1, 0, 0.022);
+    // Timber wall wainscoting & corner pilasters with brass caps
+    for (const cx of [-2.95, -2.22, -1.49]) {
+      for (const cz of [-0.83, 0.83]) {
+        mb.addBox(cx, 1.30, cz, 0.11, 1.02, 0.11, C.woodDark, 0.1, 0, 0.02);
+      }
+    }
+    mb.addBox(-2.22, 0.94, 0, 1.54, 0.12, 1.72, C.woodDark, 0.1, 0, 0.02);
+    // Standing-seam pitched copper-slate cabin roof with brass ridge & finial caps
+    mb.addBox(-2.22, 1.84,  0.47, 1.72, 0.10, 1.04, C.roofSlate, 0.38, 0, 0.02, M4.rotationX( 0.24));
+    mb.addBox(-2.22, 1.84, -0.47, 1.72, 0.10, 1.04, C.roofSlate, 0.38, 0, 0.02, M4.rotationX(-0.24));
+    // Raised standing-seam copper roof ribs for crisp close-up detail
+    for (let rx = -2.96; rx <= -1.46; rx += 0.30) {
+      mb.addCylinder([rx, 1.96, 0], [rx, 1.73,  0.96], 0.024, 0.024, 5, C.roofCopper, 0.55);
+      mb.addCylinder([rx, 1.96, 0], [rx, 1.73, -0.96], 0.024, 0.024, 5, C.roofCopper, 0.55);
+    }
+    mb.addCylinder([-3.12, 1.98, 0], [-1.34, 1.98, 0], 0.068, 0.068, 8, C.brassBright, 0.88);
+    mb.addIcoSphere(-3.12, 1.98, 0, 0.08, 0.08, 0.08, 0, C.brassBright, 0.90);
+    mb.addIcoSphere(-1.34, 1.98, 0, 0.08, 0.08, 0.08, 0, C.brassBright, 0.90);
+
+    // Rooftop Brass Skylight Ventilation Cupola (sits mid-cabin roof at x = -2.02)
+    mb.addCylinder([-2.02, 1.92, 0], [-2.02, 2.24, 0], 0.28, 0.26, 8, C.ironMid, 0.55);
+    mb.addCylinder([-2.02, 2.12, 0], [-2.02, 2.26, 0], 0.24, 0.24, 8, C.lanternGlow, 0.1, 0.92, 0.01);
+    mb.addRing([-2.02, 2.26, 0], [0, 1, 0], 0.20, 0.32, 0.05, 8, C.brassBright, 0.90);
+    mb.addCylinder([-2.02, 2.28, 0], [-2.02, 2.46, 0], 0.28, 0.05, 8, C.copper, 0.78);
+
+    // Panoramic Multi-Pane Mullioned Glowing Stern & Side Cabin Windows
+    for (const wz of [-0.46, 0, 0.46]) {
+      mb.addMullionedWindow(-2.96, 1.36, wz, 0.30, 0.40, [-1, 0, 0], C.brassMid, C.lanternGlow, 1.12);
+    }
+    for (const side of [1, -1]) {
+      for (const wx of [-2.56, -1.88]) {
+        mb.addMullionedWindow(wx, 1.36, side * 0.84, 0.30, 0.36, [0, 0, side], C.brassMid, C.lanternGlow, 1.02);
+      }
+    }
+    // Recessed paneled forward cabin door + warm doorway brass sconce + red postal letterbox!
+    mb.addBox(-1.48, 1.22, 0, 0.06, 0.70, 0.46, C.woodDark, 0.1, 0, 0.02);
+    mb.addMullionedWindow(-1.45, 1.36, 0, 0.22, 0.22, [1, 0, 0], C.brassMid, C.lanternGlow, 1.0);
+    // Miniature Red Sky-Post Mailbox mounted right beside cabin door
+    mb.addBox(-1.44, 1.16, 0.44, 0.16, 0.26, 0.18, C.mailRed, 0.25, 0, 0.01);
+    mb.addBox(-1.42, 1.29, 0.44, 0.19, 0.04, 0.20, C.brassBright, 0.85, 0, 0.01);
+
+    // Twin Ornate Stern Lanterns flanking the cantilevered balcony
+    for (const side of [1, -1]) {
+      const lx = -3.48, ly = 1.44, lz = side * 0.74;
+      mb.addCylinder([lx, 1.24, lz], [lx, ly + 0.14, lz], 0.025, 0.025, 5, C.ironDark, 0.65);
+      mb.addIcoSphere(lx, ly + 0.24, lz, 0.10, 0.13, 0.10, 1, C.lanternGlow, 0.1, 1.28, 0, 0.01);
+      mb.addRing([lx, ly + 0.35, lz], [0, 1, 0], 0.03, 0.13, 0.045, 6, C.brassBright, 0.90);
+      mb.addCylinder([lx, ly + 0.37, lz], [lx, ly + 0.47, lz], 0.11, 0.02, 6, C.copper, 0.82);
+    }
+    // Center hanging stern lantern beneath roof ridge
+    mb.addCylinder([-2.98, 1.72, 0], [-3.54, 1.82, 0], 0.028, 0.024, 5, C.ironDark, 0.65);
+    mb.addCylinder([-3.54, 1.82, 0], [-3.54, 1.56, 0], 0.02, 0.02, 5, C.ironDark, 0.65);
+    mb.addIcoSphere(-3.54, 1.42, 0, 0.12, 0.16, 0.12, 1, C.lanternGlow, 0.1, 1.32, 0, 0.01);
+    mb.addRing([-3.54, 1.55, 0], [0, 1, 0], 0.04, 0.15, 0.05, 8, C.brassBright, 0.90);
+    mb.addRing([-3.54, 1.29, 0], [0, 1, 0], 0.04, 0.12, 0.04, 8, C.brassBright, 0.90);
+
+    // --- F. Domed Riveted Iron Steam Boiler, Pressure Gauge & Flanged Copper Manifolds ---
+    mb.addCylinder([-1.38, 0.92, 0], [-0.50, 0.92, 0], 0.45, 0.45, 12, C.ironDark, 0.48, 0, 0.022);
+    // Rounded hemispherical boiler end-domes!
+    mb.addIcoSphere(-1.38, 0.92, 0, 0.22, 0.44, 0.44, 1, C.ironMid, 0.52, 0, 0, 0.018);
+    mb.addIcoSphere(-0.50, 0.92, 0, 0.20, 0.44, 0.44, 1, C.ironMid, 0.52, 0, 0, 0.018);
+    for (const bx of [-1.32, -0.94, -0.56]) {
+      mb.addRivetedRing([bx, 0.92, 0], [1, 0, 0], 0.43, 0.50, 0.075, 12, C.brassBright, 8, C.copperDark, 0.88);
+    }
+    // Boiler Iron Saddle Cradle resting on deck
+    mb.addBox(-0.94, 0.52, 0, 0.96, 0.22, 0.72, C.ironDark, 0.5, 0, 0.02);
+    // Brass Pressure Gauge Dial (white face + brass bezel + red indicator needle!) on front-starboard boiler
+    for (const side of [1, -1]) {
+      const gx = -0.62, gy = 1.24, gz = side * 0.38;
+      mb.addRing([gx, gy, gz], [0, 0, side], 0.075, 0.115, 0.05, 10, C.brassBright, 0.92);
+      mb.addCylinder([gx, gy, gz - side * 0.01], [gx, gy, gz + side * 0.024], 0.075, 0.075, 10, C.dialWhite, 0.05, 0.22, 0.01);
+      mb.addBox(gx + 0.02, gy + 0.02, gz + side * 0.032, 0.065, 0.016, 0.012, C.mailRed, 0.2, 0, 0.01, M4.rotationZ(0.7));
+      // Bent multi-segment copper steam manifold pipes with brass elbow flanges!
+      mb.addTubePath([
+        [-0.86, 1.10, side * 0.42],
+        [-0.64, 1.10, side * 0.66],
+        [-0.32, 0.76, side * 1.12],
+        [ 0.18, 0.42, side * 1.56],
+        [ 0.28, 0.16, side * 2.10]
+      ], 0.062, 7, C.copper, 0.78, C.brassBright);
+      // Secondary thinner brass return steam line
+      mb.addTubePath([
+        [-1.18, 0.82, side * 0.44],
+        [-0.95, 0.58, side * 0.92],
+        [-0.30, 0.32, side * 1.26]
+      ], 0.034, 6, C.brassMid, 0.84, C.brassBright);
+    }
+
+    // --- G. Detailed Deck Architecture: Helm Wheel, Telegraph, Stairs, Hatch, Winch & Cargo ---
+    // 8-Spoked Brass Ship's Wheel + Glowing Compass Binnacle + Engine Telegraph on cabin fore-roof
+    mb.addBox(-1.60, 2.04, 0, 0.22, 0.30, 0.24, C.woodDark, 0.12, 0, 0.02);
+    mb.addRing([-1.46, 2.22, 0], [1, 0, 0], 0.19, 0.24, 0.042, 10, C.brassBright, 0.90);
+    mb.addCylinder([-1.56, 2.22, 0], [-1.42, 2.22, 0], 0.055, 0.055, 8, C.brassMid, 0.88);
+    for (let sp = 0; sp < 8; sp++) {
+      const a = (sp / 8) * Math.PI * 2;
+      const pEnd = [-1.46, 2.22 + Math.cos(a) * 0.30, Math.sin(a) * 0.30];
+      mb.addCylinder([-1.46, 2.22, 0], pEnd, 0.016, 0.014, 5, C.woodLight, 0.25);
+      mb.addIcoSphere(pEnd[0], pEnd[1], pEnd[2], 0.022, 0.022, 0.022, 0, C.brassBright, 0.9);
+    }
+    // Brass Engine-Order Telegraph beside helm
+    mb.addCylinder([-1.58, 1.94, 0.32], [-1.58, 2.26, 0.32], 0.038, 0.032, 6, C.brassMid, 0.86);
+    mb.addCylinder([-1.58, 2.28, 0.28], [-1.58, 2.28, 0.36], 0.085, 0.085, 8, C.brassBright, 0.92);
+    mb.addCylinder([-1.58, 2.28, 0.36], [-1.50, 2.38, 0.40], 0.015, 0.015, 4, C.ironDark, 0.6);
+
+    // Wooden Companionway Steps linking lower deck to raised stern cabin walk (port & starboard)
+    for (const side of [1, -1]) {
+      for (let stp = 0; stp < 3; stp++) {
+        mb.addBox(-1.26 - stp * 0.14, 0.50 + stp * 0.11, side * 0.92, 0.16, 0.055, 0.34, C.woodLight, 0.1, 0, 0.02);
+      }
+    }
+
+    // Slatted Midship Wooden Cargo Hatch Grate (x = 0.05, y = 0.48)
+    mb.addBox(0.10, 0.49, 0, 0.86, 0.10, 0.96, C.woodDark, 0.1, 0, 0.02);
+    for (let slat = -3; slat <= 3; slat++) {
+      mb.addBox(0.10, 0.54, slat * 0.12, 0.78, 0.032, 0.055, C.woodTrim, 0.1, 0, 0.015);
+    }
+    mb.addBox(0.10, 0.54, 0, 0.06, 0.038, 0.88, C.ironMid, 0.55, 0, 0.015);
+
+    // Foredeck Brass Rope Winch / Capstan (x = 2.38, y = 0.65)
+    mb.addCylinder([2.38, 0.64, 0], [2.38, 0.98, 0], 0.16, 0.12, 8, C.ironDark, 0.55);
+    mb.addRing([2.38, 0.80, 0], [0, 1, 0], 0.12, 0.17, 0.14, 8, C.rope, 0.05);
+    mb.addRing([2.38, 0.98, 0], [0, 1, 0], 0.06, 0.19, 0.06, 8, C.brassBright, 0.90);
+    for (let h = 0; h < 4; h++) {
+      const ha = (h / 4) * Math.PI * 2;
+      mb.addCylinder([2.38, 0.98, 0], [2.38 + Math.cos(ha) * 0.32, 0.98, Math.sin(ha) * 0.32], 0.02, 0.018, 5, C.woodLight, 0.15);
+    }
+
+    // Battened Mail Crates with Iron Corner Straps & Cinched Leather Mail Sacks
+    const addMailCrate = (cx, cy, cz, sx, sy, sz, rotY) => {
+      const rm = M4.rotationY(rotY);
+      mb.addBox(cx, cy, cz, sx, sy, sz, C.woodLight, 0.08, 0, 0.028, rm);
+      // Outer framing rails & diagonal cross batten + red postal band
+      mb.addBox(cx, cy + sy * 0.44, cz, sx + 0.04, 0.05, sz + 0.04, C.woodDark, 0.12, 0, 0.015, rm);
+      mb.addBox(cx, cy - sy * 0.44, cz, sx + 0.04, 0.05, sz + 0.04, C.woodDark, 0.12, 0, 0.015, rm);
+      mb.addBox(cx, cy, cz, sx + 0.03, 0.075, sz + 0.03, C.mailRed, 0.18, 0, 0.01, rm);
+    };
+    addMailCrate(1.66, 0.68,  0.48, 0.52, 0.38, 0.42, 0.22);
+    addMailCrate(1.98, 0.66, -0.44, 0.46, 0.34, 0.40, -0.28);
+    addMailCrate(1.64, 0.98,  0.46, 0.32, 0.24, 0.30, -0.35);
+    // Plump cinched leather mailbags with tied rope necks & brass postal tags
+    for (const [mx, my, mz] of [[0.18, 0.64, -0.72], [0.54, 0.62, 0.70], [1.46, 0.62, -0.62]]) {
+      mb.addIcoSphere(mx, my, mz, 0.23, 0.19, 0.26, 1, C.leather, 0.14, 0, 0.08, 0.025);
+      mb.addRing([mx, my + 0.16, mz], [0, 1, 0], 0.06, 0.11, 0.04, 6, C.rope, 0.08);
+      mb.addIcoSphere(mx, my + 0.22, mz, 0.10, 0.07, 0.10, 0, C.leather, 0.12, 0, 0.05, 0.02);
+      mb.addBox(mx + 0.09, my + 0.14, mz + 0.06, 0.05, 0.07, 0.02, C.brassBright, 0.85, 0, 0.01);
+    }
+
+    // --- H. Crafted Masts, Corbeled Crow's Nest, Pulley Blocks & Rope Shroud Ladders (Ratlines!) ---
+    mb.addCylinder([1.04, 0.44, 0], [1.04, 5.74, 0], 0.145, 0.062, 10, C.woodWarm, 0.12, 0, 0.018);
+    for (const my of [1.45, 2.45, 4.35]) {
+      mb.addRivetedRing([1.04, my, 0], [0, 1, 0], 0.10, 0.155, 0.065, 8, C.brassBright, 6, C.copperDark, 0.88);
+    }
+    // Detailed Staved Crow's Nest with Underside Corbel Struts & Lookout Lantern
+    mb.addRing([1.04, 3.48, 0], [0, 1, 0], 0.11, 0.47, 0.09, 10, C.woodDark, 0.15);
+    for (let stv = 0; stv < 10; stv++) {
+      const a = (stv / 10) * Math.PI * 2;
+      const sx = 1.04 + Math.cos(a) * 0.42, sz = Math.sin(a) * 0.42;
+      mb.addCylinder([1.04 + Math.cos(a) * 0.14, 3.22, Math.sin(a) * 0.14], [sx, 3.48, sz], 0.028, 0.026, 5, C.woodDark, 0.14);
+      mb.addBox(sx, 3.70, sz, 0.14, 0.38, 0.055, stv % 2 === 0 ? C.woodLight : C.woodWarm, 0.12, 0, 0.018, M4.rotationY(-a + Math.PI * 0.5));
+    }
+    mb.addRivetedRing([1.04, 3.90, 0], [0, 1, 0], 0.40, 0.49, 0.055, 10, C.brassBright, 8, C.copperDark, 0.88);
+    // Tiny Crow's Nest brass lookout lantern
+    mb.addIcoSphere(1.48, 3.98, 0, 0.065, 0.08, 0.065, 0, C.lanternGlow, 0.1, 1.15);
+
+    // Main Lower & Upper Yardarms with Brass Parrel Collars & Wooden Pulley Blocks
+    mb.addCylinder([1.18, 3.40, -2.44], [1.18, 3.40, 2.44], 0.052, 0.052, 8, C.woodMid, 0.12);
+    mb.addCylinder([1.18, 3.40, -1.16], [1.18, 3.40, 1.16], 0.088, 0.088, 8, C.woodMid, 0.12);
+    mb.addRing([1.18, 3.40, -2.38], [0, 0, 1], 0.04, 0.085, 0.07, 6, C.brassBright, 0.88);
+    mb.addRing([1.18, 3.40,  2.38], [0, 0, 1], 0.04, 0.085, 0.07, 6, C.brassBright, 0.88);
+    mb.addBox(1.18, 3.30, -2.18, 0.08, 0.11, 0.07, C.woodDark, 0.15);
+    mb.addBox(1.18, 3.30,  2.18, 0.08, 0.11, 0.07, C.woodDark, 0.15);
+
+    mb.addCylinder([1.16, 5.06, -1.68], [1.16, 5.06, 1.68], 0.044, 0.044, 8, C.woodMid, 0.12);
+    mb.addRing([1.16, 5.06, -1.62], [0, 0, 1], 0.035, 0.075, 0.06, 6, C.brassBright, 0.88);
+    mb.addRing([1.16, 5.06,  1.62], [0, 0, 1], 0.035, 0.075, 0.06, 6, C.brassBright, 0.88);
+    // Masthead golden finial spire
+    mb.addIcoSphere(1.04, 5.82, 0, 0.10, 0.13, 0.10, 1, C.brassBright, 0.92, 0.15);
+    mb.addCylinder([1.04, 5.92, 0], [1.04, 6.14, 0], 0.032, 0.008, 6, C.brassBright, 0.92);
+
+    // Aft Mizzen Mast, Gaff, Boom & Brass Fittings
+    mb.addCylinder([-2.42, 1.80, 0], [-2.42, 4.26, 0], 0.095, 0.048, 8, C.woodWarm, 0.12);
+    mb.addRing([-2.42, 3.92, 0], [0, 1, 0], 0.06, 0.11, 0.06, 8, C.brassBright, 0.88);
+    mb.addCylinder([-2.46, 3.92, 0], [-3.92, 4.24, 0], 0.046, 0.030, 6, C.woodMid, 0.12);
+    mb.addCylinder([-2.46, 2.26, 0], [-4.10, 2.22, 0], 0.052, 0.036, 6, C.woodMid, 0.12);
+    mb.addIcoSphere(-2.42, 4.32, 0, 0.078, 0.095, 0.078, 1, C.brassBright, 0.90);
+
+    // Authentic Rope Shroud Ladders (Ratlines!) climbing port & starboard to Crow's Nest
+    for (const side of [1, -1]) {
+      mb.addRatlineLadder(
+        [0.46, 0.82, side * 1.24],
+        [1.38, 0.84, side * 1.06],
+        [0.92, 3.48, side * 0.40],
+        [1.16, 3.48, side * 0.40],
+        9, C.rope
+      );
+    }
+
+    // Taut Steampunk Rigging Stays & Yardarm Lifts
+    const ropes = [
+      [[1.04, 5.24, 0], [5.28, 1.86, 0]], // Forestay
+      [[1.04, 5.64, 0], [4.62, 1.62, 0]], // Topmast jib stay
+      [[1.04, 5.14, 0], [0.76, 0.82,  1.20]],
+      [[1.04, 5.14, 0], [0.76, 0.82, -1.20]],
+      [[1.04, 5.24, 0], [-2.42, 4.04, 0]], // Main-to-mizzen stay
+      [[1.04, 5.04, 0], [1.18, 3.40,  2.26]], // Lower yardarm lifts
+      [[1.04, 5.04, 0], [1.18, 3.40, -2.26]],
+      [[1.04, 5.70, 0], [1.16, 5.06,  1.54]], // Topsail yardarm lifts
+      [[1.04, 5.70, 0], [1.16, 5.06, -1.54]],
+      [[-2.42, 4.08, 0], [-3.02, 1.22,  0.86]], // Mizzen backstays
+      [[-2.42, 4.08, 0], [-3.02, 1.22, -0.86]],
+      [[-2.42, 4.18, 0], [-3.86, 4.22, 0]]      // Gaff peak halyard
+    ];
+    for (const [pA, pB] of ropes) {
+      mb.addCylinder(pA, pB, 0.015, 0.015, 4, C.rope, 0.05, 0, 0.01, false, false);
+    }
+
+    // --- I. Refined Twin Ducted Brass Lift-Turbines & Cambered Ribbed Aero-Wings ---
+    for (const side of [1, -1]) {
+      // Heavy riveted iron & brass outrigger truss struts
+      mb.addCylinder([0.28, 0.24, side * 1.26], [0.28, 0.08, side * 2.18], 0.088, 0.072, 8, C.ironMid, 0.58);
+      mb.addCylinder([0.28, -0.45, side * 0.94], [0.28, -0.06, side * 2.10], 0.055, 0.048, 6, C.brassMid, 0.78);
+      mb.addCylinder([-0.24, 0.20, side * 1.32], [0.24, 0.06, side * 2.08], 0.042, 0.036, 6, C.ironDark, 0.55);
+      // Ducted Riveted Brass Turbine Shroud + Intake Lip + 4 Internal Stator Struts
+      const tc = [0.28, -0.06, side * 2.28];
+      mb.addRing(tc, [1, 0, 0], 0.52, 0.62, 0.38, 14, C.brassMid, 0.82);
+      mb.addRivetedRing([0.46, -0.06, side * 2.28], [1, 0, 0], 0.54, 0.67, 0.08, 14, C.brassBright, 8, C.copperDark, 0.92);
+      mb.addRing([0.10, -0.06, side * 2.28], [1, 0, 0], 0.52, 0.65, 0.06, 14, C.brassBright, 0.88);
+      // Streamlined center nacelle hub + tail exhaust cone
+      mb.addCylinder([0.04, -0.06, side * 2.28], [0.56, -0.06, side * 2.28], 0.145, 0.115, 10, C.ironDark, 0.58);
+      mb.addCylinder([-0.34, -0.06, side * 2.28], [0.04, -0.06, side * 2.28], 0.025, 0.145, 10, C.copper, 0.76);
+      for (let stIdx = 0; stIdx < 4; stIdx++) {
+        const sa = (stIdx / 4) * Math.PI * 2 + Math.PI * 0.25;
+        mb.addCylinder(
+          [0.24, -0.06, side * 2.28],
+          [0.24, -0.06 + Math.cos(sa) * 0.53, side * 2.28 + Math.sin(sa) * 0.53],
+          0.026, 0.022, 5, C.ironMid, 0.62
+        );
+      }
+
+      // Cambered 4-Rib Wood-and-Canvas Outrigger Aero-Wings + Wingtip Navigation Lamps!
+      const pRootF = [ 0.80, 0.30, side * 1.28];
+      const pRootB = [-0.66, 0.24, side * 1.28];
+      const pTipF  = [ 0.50, 0.72, side * 3.24];
+      const pTipB  = [-0.52, 0.62, side * 3.04];
+      // Leading & trailing wooden spars + wingtip bow
+      mb.addCylinder(pRootF, pTipF, 0.048, 0.032, 6, C.woodWarm, 0.14);
+      mb.addCylinder(pRootB, pTipB, 0.038, 0.026, 6, C.woodWarm, 0.14);
+      mb.addCylinder(pTipF, pTipB, 0.034, 0.028, 6, C.brassBright, 0.84);
+      // Segmented cambered wing canvas panels + exposed wooden aerofoil ribs!
+      const ribs = 4;
+      let prevF = pRootF, prevM = [0.10, 0.34, side * 1.28], prevB = pRootB;
+      for (let r = 1; r <= ribs; r++) {
+        const t = r / ribs;
+        const curF = V3.lerp(pRootF, pTipF, t);
+        const curB = V3.lerp(pRootB, pTipB, t);
+        const curM = V3.add(V3.lerp(curF, curB, 0.45), [0, 0.075 * (1 - t * 0.35), 0]);
+        // Exposed wooden rib arch
+        mb.addCylinder(curF, curM, 0.024, 0.022, 5, C.woodLight, 0.15);
+        mb.addCylinder(curM, curB, 0.022, 0.020, 5, C.woodLight, 0.15);
+        const panelCol = r === 3 ? C.mailRed : (r % 2 === 0 ? hexRgb('#F7E8CF') : hexRgb('#EEDBB9'));
+        if (side === 1) {
+          mb.addQuad(prevF, curF, curM, prevM, panelCol, 0.0, -0.58, 0.015, 1.0);
+          mb.addQuad(prevM, curM, curB, prevB, panelCol, 0.0, -0.58, 0.015, 0.98);
+        } else {
+          mb.addQuad(prevM, curM, curF, prevF, panelCol, 0.0, -0.58, 0.015, 1.0);
+          mb.addQuad(prevB, curB, curM, prevM, panelCol, 0.0, -0.58, 0.015, 0.98);
+        }
+        prevF = curF; prevM = curM; prevB = curB;
+      }
+      // Diagonal wing cross-bracing cables from hull gunwale & turbine shroud
+      mb.addCylinder([0.62, 0.78, side * 1.22], [0.60, 0.56, side * 2.52], 0.013, 0.013, 4, C.rope, 0.05, 0, 0.01, false, false);
+      mb.addCylinder([0.28, -0.02, side * 2.28], [0.50, 0.68, side * 3.16], 0.018, 0.016, 4, C.brassMid, 0.75, 0, 0.01, false, false);
+      // Wingtip Brass Navigation Light (Port = crimson-red, Starboard = warm emerald-teal!)
+      const navCol = side === 1 ? C.navTeal : C.navRed;
+      mb.addRing([pTipF[0], pTipF[1] + 0.04, pTipF[2] + side * 0.06], [1, 0, 0], 0.03, 0.072, 0.06, 6, C.brassBright, 0.90);
+      mb.addIcoSphere(pTipF[0] + 0.04, pTipF[1] + 0.04, pTipF[2] + side * 0.06, 0.058, 0.058, 0.058, 0, navCol, 0.1, 1.35);
+    }
+
+    return mb.upload();
+  }
+
+  // Interactive Steampunk Chimney Stack (Gusseted Base, Riveted Collars, Bypass Pipe & Twin Whistle!)
+  function buildChimneyBase() {
+    const mb = new MeshBuilder(3031);
+    const cx = -0.94;
+    // Arched iron firebox door frame + vertical grate bars over glowing embers!
+    mb.addBox(-0.34, 0.90, 0, 0.06, 0.32, 0.36, C.fireGlow, 0.1, 1.32, 0.01);
+    mb.addRing([-0.32, 0.90, 0], [1, 0, 0], 0.15, 0.21, 0.06, 8, C.ironDark, 0.58);
+    for (const gz of [-0.10, 0, 0.10]) {
+      mb.addBox(-0.30, 0.90, gz, 0.03, 0.30, 0.024, C.ironDark, 0.55, 0, 0.01);
+    }
+    for (const side of [1, -1]) {
+      mb.addBox(cx, 0.86, side * 0.45, 0.36, 0.18, 0.055, C.fireGlow, 0.1, 1.22, 0.01);
+      for (const gx of [-1.06, -0.94, -0.82]) {
+        mb.addBox(gx, 0.86, side * 0.47, 0.024, 0.19, 0.024, C.ironDark, 0.55, 0, 0.01);
+      }
+    }
+    // Cast-iron gusseted pedestal base with 4 radial support ribs
+    mb.addCylinder([cx, 1.24, 0], [cx, 1.60, 0], 0.40, 0.29, 10, C.ironMid, 0.56);
+    mb.addRivetedRing([cx, 1.36, 0], [0, 1, 0], 0.33, 0.43, 0.075, 10, C.brassMid, 8, C.brassBright, 0.86);
+    for (let g = 0; g < 4; g++) {
+      const a = (g / 4) * Math.PI * 2 + Math.PI * 0.25;
+      mb.addCylinder([cx + Math.cos(a) * 0.38, 1.28, Math.sin(a) * 0.38], [cx + Math.cos(a) * 0.26, 1.68, Math.sin(a) * 0.26], 0.042, 0.028, 5, C.ironDark, 0.52);
+    }
+    // Main fluted 10-sided cast-iron smokestack
+    mb.addCylinder([cx, 1.56, 0], [cx, 3.34, 0], 0.28, 0.24, 10, C.ironDark, 0.50, 0, 0.022);
+    // Two gleaming riveted brass pressure collars
+    mb.addRivetedRing([cx, 2.08, 0], [0, 1, 0], 0.25, 0.34, 0.10, 10, C.brassBright, 8, C.copperDark, 0.90);
+    mb.addRivetedRing([cx, 2.86, 0], [0, 1, 0], 0.23, 0.32, 0.10, 10, C.brassBright, 8, C.copperDark, 0.90);
+    // Flared steampunk coronet crown funnel rim with decorative scalloped lugs
+    mb.addCylinder([cx, 3.32, 0], [cx, 3.70, 0], 0.24, 0.41, 10, C.ironMid, 0.54, 0, 0.02, false, false);
+    mb.addRivetedRing([cx, 3.69, 0], [0, 1, 0], 0.31, 0.46, 0.10, 10, C.brassBright, 10, C.copperDark, 0.92);
+    // Dark inner chimney throat
+    mb.addCylinder([cx, 3.35, 0], [cx, 3.66, 0], 0.19, 0.30, 10, hexRgb('#1C1426'), 0.1, 0, 0.01, true, false);
+    // External curved copper exhaust bypass pipe hugging the aft side of the stack
+    mb.addTubePath([
+      [cx - 0.28, 1.38, -0.14],
+      [cx - 0.36, 1.68, -0.16],
+      [cx - 0.32, 3.16, -0.14],
+      [cx - 0.24, 3.38, -0.10]
+    ], 0.044, 6, C.copper, 0.78, C.brassBright);
+    // Twin-chime Brass Steam Whistle Pipe mounted on forward-starboard side!
+    mb.addCylinder([cx + 0.26, 2.38, 0.18], [cx + 0.26, 3.44, 0.18], 0.050, 0.050, 8, C.brassBright, 0.92);
+    mb.addCylinder([cx + 0.24, 2.62, 0.28], [cx + 0.24, 3.24, 0.28], 0.036, 0.036, 6, C.brassMid, 0.88);
+    mb.addRing([cx + 0.26, 3.34, 0.18], [0, 1, 0], 0.03, 0.082, 0.06, 8, C.copper, 0.82);
+    mb.addIcoSphere(cx + 0.26, 3.48, 0.18, 0.055, 0.065, 0.055, 0, C.brassBright, 0.92);
+
+    return mb.upload();
+  }
+
+  // Hinged Chimney Damper Cap with Counterweight Arm (pivots open when clicked!)
+  function buildChimneyCap() {
+    const mb = new MeshBuilder(3032);
+    // Local origin at hinge point [-0.60, 3.74, 0] -> cap extends along -X over throat
+    mb.addCylinder([-0.34, 0.02, 0], [-0.34, 0.10, 0], 0.39, 0.22, 10, C.brassMid, 0.88);
+    mb.addRing([-0.34, 0.02, 0], [0, 1, 0], 0.32, 0.42, 0.04, 10, C.brassBright, 0.92);
+    mb.addIcoSphere(-0.34, 0.13, 0, 0.075, 0.065, 0.075, 0, C.brassBright, 0.92);
+    // Hinge lever arm + counterweight ball
+    mb.addBox(-0.12, 0.02, 0, 0.50, 0.048, 0.08, C.ironDark, 0.55);
+    mb.addIcoSphere(0.14, 0.02, 0, 0.065, 0.065, 0.065, 0, C.copper, 0.82);
+    return mb.upload();
+  }
+
+  // Sculpted 5-Blade Twisted Brass & Mahogany Propeller (centered at origin, rotates around X)
+  function buildPropeller() {
+    const mb = new MeshBuilder(3040);
+    // Streamlined brass spinner nose cone
+    mb.addCylinder([-0.08, 0, 0], [0.16, 0, 0], 0.125, 0.025, 10, C.brassBright, 0.92);
+    mb.addRing([-0.02, 0, 0], [1, 0, 0], 0.09, 0.135, 0.06, 10, C.copper, 0.85);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const rot = M4.multiply(M4.rotationX(a), M4.rotationY(0.36));
+      const pMid = M4.transformDir(M4.rotationX(a), [0, 0.25, 0]);
+      const pTip = M4.transformDir(M4.rotationX(a), [0, 0.42, 0]);
+      // Tapered mahogany paddle blade + gleaming brass leading tip sheath!
+      mb.addBox(pMid[0], pMid[1], pMid[2], 0.032, 0.26, 0.135, C.woodLight, 0.25, 0, 0.015, rot);
+      mb.addBox(pTip[0], pTip[1], pTip[2], 0.026, 0.12, 0.11, C.brassBright, 0.88, 0, 0.015, rot);
+    }
+    return mb.upload();
+  }
+
+  // Spinning Exposed Boiler Brass Flywheel (mounted on port & starboard boiler flanks)
+  function buildBoilerFlywheel() {
+    const mb = new MeshBuilder(3042);
+    mb.addGear([0, 0, 0], [0, 0, 1], 0.22, 0.29, 0.055, 0.065, 12, C.brassBright, 0.90, null, C.copperDark);
+    return mb.upload();
+  }
+
+  // Spinning Rooftop Brass Weather-Vane Anemometer (on cabin skylight cupola)
+  function buildAnemometer() {
+    const mb = new MeshBuilder(3043);
+    mb.addCylinder([0, 0, 0], [0, 0.26, 0], 0.018, 0.014, 6, C.brassBright, 0.90);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const ex = Math.cos(a) * 0.22, ez = Math.sin(a) * 0.22;
+      mb.addCylinder([0, 0.24, 0], [ex, 0.24, ez], 0.012, 0.012, 4, C.brassMid, 0.85);
+      mb.addIcoSphere(ex, 0.24, ez, 0.048, 0.048, 0.048, 0, C.copper, 0.82);
+    }
+    return mb.upload();
+  }
+
+  // Rib-Framed Swaying Canvas & Wood Air-Rudder + Tailplanes (pivots at [-3.10, 0.25, 0])
+  function buildRudder() {
+    const mb = new MeshBuilder(3041);
+    // Vertical rudder post with brass hinge pintles
+    mb.addCylinder([0, -0.45, 0], [0, 0.88, 0], 0.048, 0.042, 8, C.woodDark, 0.14);
+    for (const hy of [-0.26, 0.16, 0.58]) {
+      mb.addRing([0, hy, 0], [0, 1, 0], 0.04, 0.072, 0.05, 6, C.brassBright, 0.88);
+    }
+    // Perimeter & internal wooden framing ribs
+    mb.addCylinder([0, 0.74, 0], [-1.24, 1.00, 0], 0.036, 0.024, 6, C.woodWarm, 0.14);
+    mb.addCylinder([0, 0.20, 0], [-1.18, 0.34, 0], 0.024, 0.020, 5, C.woodLight, 0.14);
+    mb.addCylinder([0, -0.36, 0], [-1.14, -0.22, 0], 0.036, 0.024, 6, C.woodWarm, 0.14);
+    mb.addCylinder([-1.24, 1.00, 0], [-1.14, -0.22, 0], 0.028, 0.028, 6, C.brassMid, 0.72);
+    mb.addQuad([0, 0.72, 0], [-1.22, 0.98, 0], [-1.12, -0.20, 0], [0, -0.34, 0], C.canvasCream, 0, -0.60, 0.018);
+    // Crisp terracotta Air Mail stripe across rudder
+    mb.addQuad([0, 0.34,  0.010], [-1.19, 0.50,  0.010], [-1.17, 0.24,  0.010], [0, 0.10,  0.010], C.mailRed, 0, -0.45, 0.01);
+    mb.addQuad([0, 0.10, -0.010], [-1.17, 0.24, -0.010], [-1.19, 0.50, -0.010], [0, 0.34, -0.010], C.mailRed, 0, -0.45, 0.01);
+    // Rib-framed Horizontal Stabilizer Tailplanes
+    for (const side of [1, -1]) {
+      const a = [0, 0.18, side * 0.05];
+      const b = [-0.90, 0.24, side * 0.96];
+      const c = [-1.12, 0.18, side * 0.68];
+      const d = [-0.32, 0.14, side * 0.05];
+      mb.addCylinder(a, b, 0.026, 0.018, 5, C.woodWarm, 0.14);
+      mb.addCylinder(b, c, 0.020, 0.018, 5, C.brassMid, 0.75);
+      mb.addCylinder(c, d, 0.020, 0.024, 5, C.woodWarm, 0.14);
+      mb.addCylinder(V3.lerp(a, d, 0.5), V3.lerp(b, c, 0.5), 0.018, 0.016, 4, C.woodLight, 0.14);
+      if (side === 1) mb.addQuad(a, b, c, d, C.canvasShade, 0, -0.52, 0.018);
+      else mb.addQuad(d, c, b, a, C.canvasShade, 0, -0.52, 0.018);
+    }
+    return mb.upload();
+  }
+
+  /* ============================================================================
+   * 6. DYNAMIC ANIMATED SAILS & FLUTTERING PENNANT (Unfurl / Furl + Wind Billow)
+   * ========================================================================== */
+  class DynamicClothSystem {
+    constructor() {
+      this.buffer = gl.createBuffer();
+      this.vertexCount = 0;
+      this.hitTriangles = []; // Kept in ship-local space for ultra-accurate sail raycasting
+      this.data = null;
+    }
+
+    _pushTri(arr, idx, p0, p1, p2, col, translucency, storeHit) {
+      const e1 = V3.sub(p1, p0);
+      const e2 = V3.sub(p2, p0);
+      const n = V3.norm(V3.cross(e1, e2));
+      arr[idx++] = p0[0]; arr[idx++] = p0[1]; arr[idx++] = p0[2];
+      arr[idx++] = n[0];  arr[idx++] = n[1];  arr[idx++] = n[2];
+      arr[idx++] = col[0]; arr[idx++] = col[1]; arr[idx++] = col[2];
+      arr[idx++] = 0.04;  arr[idx++] = -translucency;
+
+      arr[idx++] = p1[0]; arr[idx++] = p1[1]; arr[idx++] = p1[2];
+      arr[idx++] = n[0];  arr[idx++] = n[1];  arr[idx++] = n[2];
+      arr[idx++] = col[0]; arr[idx++] = col[1]; arr[idx++] = col[2];
+      arr[idx++] = 0.04;  arr[idx++] = -translucency;
+
+      arr[idx++] = p2[0]; arr[idx++] = p2[1]; arr[idx++] = p2[2];
+      arr[idx++] = n[0];  arr[idx++] = n[1];  arr[idx++] = n[2];
+      arr[idx++] = col[0]; arr[idx++] = col[1]; arr[idx++] = col[2];
+      arr[idx++] = 0.04;  arr[idx++] = -translucency;
+
+      if (storeHit) this.hitTriangles.push([p0, p1, p2]);
+      return idx;
+    }
+
+    update(time, deploy) {
+      // Staggered ease for topsail, jib, and spanker so furling feels tactile & handcrafted
+      const dMain = clamp(deploy, 0, 1);
+      const dTop  = smoothstep(0.08, 0.96, deploy);
+      const dJib  = smoothstep(0.04, 0.92, deploy);
+      const dAft  = smoothstep(0.10, 0.98, deploy);
+
+      // Higher-subdivision silky curved sails + leather-cinched furled canvas rolls
+      const maxTris = 680;
+      if (!this.data) this.data = new Float32Array(maxTris * 3 * STRIDE_FLOATS);
+      const arr = this.data;
+      let idx = 0;
+      this.hitTriangles.length = 0;
+
+      // Helper for square sail hanging from yardarm along Z
+      const buildSquareSail = (yardX, yardY, halfWTop, halfWBot, fullDrop, cols, rows, dep, stripeRow, phase) => {
+        const effDrop = lerp(0.18, fullDrop, dep);
+        const grid = [];
+        for (let r = 0; r <= rows; r++) {
+          const v = r / rows; // 0 = yardarm top, 1 = foot
+          const rowPts = [];
+          const hw = lerp(halfWTop, halfWBot, v);
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols; // 0..1 across Z
+            const z = lerp(-hw, hw, u);
+            // Smooth wind-filled catenary belly bulging forward (+X)
+            const edgeFactor = Math.sin(u * Math.PI);
+            const dropBell = Math.sin(v * Math.PI);
+            const ripple = Math.sin(time * 2.8 + u * 4.8 + v * 3.3 + phase) * 0.072 * dep;
+            const belly = (0.60 * dropBell * (0.34 + 0.66 * edgeFactor) + ripple * v) * dep;
+            // Subtle furled pleat curl when rolled tight against the yardarm
+            const furlRoll = (1 - dep) * Math.sin(v * Math.PI) * 0.16;
+            const x = yardX + belly + furlRoll;
+            const y = yardY - v * effDrop + (1 - edgeFactor) * 0.055 * v * dep;
+            rowPts.push([x, y, z]);
+          }
+          grid.push(rowPts);
+        }
+
+        const canvasA = hexRgb('#F9ECD4');
+        const canvasB = hexRgb('#F1E1C5');
+        const canvasEdge = hexRgb('#E4CA9F');
+        for (let r = 0; r < rows; r++) {
+          const isStripe = r === stripeRow;
+          const isBottomHem = r === rows - 1;
+          for (let c = 0; c < cols; c++) {
+            const col = isStripe
+              ? C.mailRed
+              : (isBottomHem ? canvasEdge : (c % 2 === 0 ? canvasA : canvasB));
+            const p00 = grid[r][c];
+            const p10 = grid[r][c + 1];
+            const p11 = grid[r + 1][c + 1];
+            const p01 = grid[r + 1][c];
+            idx = this._pushTri(arr, idx, p00, p10, p11, col, isStripe ? 0.45 : 0.72, true);
+            idx = this._pushTri(arr, idx, p00, p11, p01, col, isStripe ? 0.45 : 0.72, true);
+          }
+        }
+
+        // Segmented plump furled canvas roll with dark leather cinching strap bands under yardarm!
+        const rollR = lerp(0.185, 0.062, dep);
+        const segs = 8;
+        const zSlices = [-halfWTop * 0.94, -halfWTop * 0.50, -halfWTop * 0.42, -0.05, 0.05, halfWTop * 0.42, halfWTop * 0.50, halfWTop * 0.94];
+        const rollY = yardY - 0.10;
+        for (let s = 0; s < zSlices.length - 1; s++) {
+          const z0 = zSlices[s], z1 = zSlices[s + 1];
+          const isStrap = s === 1 || s === 3 || s === 5;
+          const rCur = isStrap ? rollR * 1.07 : rollR * (0.96 + (s % 2) * 0.04);
+          const ringL = [], ringR = [];
+          for (let k = 0; k < segs; k++) {
+            const a = (k / segs) * Math.PI * 2;
+            const dx = Math.cos(a) * rCur;
+            const dy = Math.sin(a) * rCur;
+            ringL.push([yardX + dx, rollY + dy, z0]);
+            ringR.push([yardX + dx, rollY + dy, z1]);
+          }
+          for (let k = 0; k < segs; k++) {
+            const nk = (k + 1) % segs;
+            const col = isStrap ? C.woodDark : (k % 2 === 0 ? canvasA : canvasB);
+            idx = this._pushTri(arr, idx, ringL[k], ringR[k], ringR[nk], col, isStrap ? 0.0 : 0.35, true);
+            idx = this._pushTri(arr, idx, ringL[k], ringR[nk], ringL[nk], col, isStrap ? 0.0 : 0.35, true);
+          }
+        }
+      };
+
+      // 1. Main Lower Square Sail (8x6 subdivision for silky curved low-poly folds!)
+      buildSquareSail(1.20, 3.36, 2.26, 2.02, 1.92, 8, 6, dMain, 3, 0.0);
+
+      // 2. Main Upper Topsail (6x5 subdivision)
+      buildSquareSail(1.18, 5.02, 1.50, 1.94, 1.38, 6, 5, dTop, 2, 1.3);
+
+      // 3. Fore Triangular Jib Sail (5x5 subdivision along forestay)
+      {
+        const pTop = [1.08, 5.18, 0];
+        const pBow = [5.22, 1.88, 0];
+        const pClewOpen = [2.44, 1.14, 0];
+        const pMidStay = V3.lerp(pTop, pBow, 0.55);
+        const pClew = V3.lerp(pMidStay, pClewOpen, lerp(0.12, 1.0, dJib));
+        const jibA = hexRgb('#F9ECD4');
+        const jibB = hexRgb('#EFE0C3');
+
+        const rows = 5, cols = 5;
+        const grid = [];
+        for (let r = 0; r <= rows; r++) {
+          const v = r / rows;
+          const stayPt = V3.lerp(pTop, pBow, v);
+          const rowPts = [];
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            const span = Math.sin(v * Math.PI);
+            const base = V3.lerp(stayPt, pClew, u * span);
+            const billowZ = (Math.sin(u * Math.PI) * span * 0.44 + Math.sin(time * 3.1 + v * 4.2) * 0.062 * u * span) * dJib;
+            rowPts.push([base[0], base[1], base[2] + billowZ]);
+          }
+          grid.push(rowPts);
+        }
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const col = r === 2 ? C.mailRed : (c % 2 === 0 ? jibA : jibB);
+            idx = this._pushTri(arr, idx, grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], col, 0.68, true);
+            idx = this._pushTri(arr, idx, grid[r][c], grid[r + 1][c + 1], grid[r][c + 1], col, 0.68, true);
+          }
+        }
+      }
+
+      // 4. Aft Mizzen Spanker Sail (5x5 subdivision between gaff & boom)
+      {
+        const pTL = [-2.46, 3.90, 0];
+        const pBL = [-2.46, 2.28, 0];
+        const pTROpen = [-3.88, 4.20, 0];
+        const pBROpen = [-4.06, 2.24, 0];
+        const pTR = V3.lerp(pTL, pTROpen, lerp(0.14, 1.0, dAft));
+        const pBR = V3.lerp(pBL, pBROpen, lerp(0.14, 1.0, dAft));
+        const aftA = hexRgb('#F9ECD4');
+        const aftB = hexRgb('#EFE0C3');
+
+        const rows = 5, cols = 5;
+        const grid = [];
+        for (let r = 0; r <= rows; r++) {
+          const v = r / rows;
+          const left = V3.lerp(pTL, pBL, v);
+          const right = V3.lerp(pTR, pBR, v);
+          const rowPts = [];
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            const pt = V3.lerp(left, right, u);
+            const billowZ = (Math.sin(u * Math.PI) * 0.36 + Math.sin(time * 3.0 + u * 4.5 + v * 2.2) * 0.06 * u) * dAft;
+            rowPts.push([pt[0], pt[1], pt[2] + billowZ]);
+          }
+          grid.push(rowPts);
+        }
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const col = r === 2 ? C.mailRed : (c % 2 === 0 ? aftA : aftB);
+            idx = this._pushTri(arr, idx, grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], col, 0.68, true);
+            idx = this._pushTri(arr, idx, grid[r][c], grid[r + 1][c + 1], grid[r + 1][c], col, 0.68, true);
+          }
+        }
+      }
+
+      // 5. Fluttering Crimson-Orange Air Mail Pennant at Main Mast Peak
+      {
+        const segs = 5;
+        const pLen = 1.60;
+        let prevT = [1.02, 5.71, 0];
+        let prevB = [1.02, 5.41, 0];
+        const flutterRate = lerp(4.2, 6.8, dMain);
+        for (let i = 1; i <= segs; i++) {
+          const t = i / segs;
+          const x = 1.02 - t * pLen;
+          const z = Math.sin(time * flutterRate - t * 4.4) * 0.16 * t;
+          const yDrop = Math.cos(time * flutterRate * 0.7 - t * 3.0) * 0.04 * t;
+          const halfH = 0.15 * (1 - t * 0.78);
+          const curT = [x, 5.56 + halfH + yDrop, z];
+          const curB = [x, 5.56 - halfH + yDrop, z];
+          const col = i === 2 ? C.canvasCream : C.mailRed;
+          idx = this._pushTri(arr, idx, prevT, curT, curB, col, 0.55, false);
+          idx = this._pushTri(arr, idx, prevT, curB, prevB, col, 0.55, false);
+          prevT = curT;
+          prevB = curB;
+        }
+      }
+
+      this.vertexCount = idx / STRIDE_FLOATS;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, arr.subarray(0, idx), gl.DYNAMIC_DRAW);
+    }
+  }
+
+  /* ============================================================================
+   * 7. DISTANT FLOATING ISLANDS & COLOSSAL MECHANICAL WRECKAGE (360° OPEN WORLD)
+   * ========================================================================== */
+  function addFloatingIsland(mb, rng, cx, cy, cz, radius, depth, opts = {}) {
+    const segs = 12;
+    const rings = [
+      { y:  0.65, r: radius * 0.68, jitter: 0.14 },
+      { y:  0.14, r: radius * 1.04, jitter: 0.16 }, // Overhanging sunlit grass turf lip
+      { y: -depth * 0.12, r: radius * 0.94, jitter: 0.20 },
+      { y: -depth * 0.38, r: radius * 0.72, jitter: 0.24 },
+      { y: -depth * 0.68, r: radius * 0.38, jitter: 0.22 },
+      { y: -depth * 0.98, r: radius * 0.09, jitter: 0.14 }
+    ];
+
+    const ringPts = rings.map((rg, ri) => {
+      const pts = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2 + ri * 0.14;
+        const rr = rg.r * (1 + (rng() - 0.5) * 2 * rg.jitter);
+        const yy = rg.y + (rng() - 0.5) * (ri <= 1 ? 0.32 : 0.72);
+        pts.push([cx + Math.cos(a) * rr, cy + yy, cz + Math.sin(a) * rr]);
+      }
+      return pts;
+    });
+
+    // Golden-ochre grass cap plateau with terraced mounds & overhanging turf rim
+    const topCenter = [cx, cy + 1.32, cz];
+    for (let i = 0; i < segs; i++) {
+      const ni = (i + 1) % segs;
+      mb.addTri(topCenter, ringPts[0][ni], ringPts[0][i], i % 2 === 0 ? C.grassGold : C.grassWarm, 0, 0, 0.038, 1.05);
+      mb.addQuad(ringPts[0][i], ringPts[0][ni], ringPts[1][ni], ringPts[1][i], C.grassWarm, 0, 0, 0.038, 0.98);
+    }
+    // Sculpted rocky crag outcrops & terraced highland boulders on plateau
+    for (let m = 0; m < 4; m++) {
+      const ma = rng() * Math.PI * 2;
+      const md = radius * (0.24 + rng() * 0.40);
+      const mr = radius * (0.16 + rng() * 0.14);
+      mb.addIcoSphere(cx + Math.cos(ma) * md, cy + 0.72, cz + Math.sin(ma) * md, mr * 1.25, mr * 0.75, mr, 0, m < 2 ? C.grassGold : C.rockWarm, 0.03, 0, 0.22, 0.04, 0.42);
+    }
+
+    // Stratified faceted rock cliff walls & tapered floating underside spire
+    for (let r = 1; r < rings.length - 1; r++) {
+      const col = r === 1 ? C.rockWarm : r === 2 ? C.rockMid : C.rockDark;
+      const ao = r === 1 ? 0.96 : r === 2 ? 0.89 : r === 3 ? 0.80 : 0.74;
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        mb.addQuad(ringPts[r][i], ringPts[r][ni], ringPts[r + 1][ni], ringPts[r + 1][i], col, 0.04, 0, 0.042, ao);
+      }
+    }
+    const bottomTip = [cx + (rng() - 0.5) * 0.6, cy - depth * 1.15, cz + (rng() - 0.5) * 0.6];
+    const lastRing = ringPts[rings.length - 1];
+    for (let i = 0; i < segs; i++) {
+      const ni = (i + 1) % segs;
+      mb.addTri(bottomTip, lastRing[i], lastRing[ni], C.rockDark, 0.04, 0, 0.04, 0.70);
+    }
+
+    // Secondary hanging basalt rock buttresses clinging to the underside of large islands
+    for (let b = 0; b < 3; b++) {
+      const ba = rng() * Math.PI * 2;
+      const bd = radius * (0.45 + rng() * 0.25);
+      const bx = cx + Math.cos(ba) * bd, bz = cz + Math.sin(ba) * bd;
+      mb.addCylinder([bx, cy - depth * 0.16, bz], [bx, cy - depth * (0.52 + rng() * 0.3), bz], radius * 0.18, 0.08, 6, C.rockDark, 0.04, 0, 0.04);
+    }
+
+    // Hovering satellite rock fragments beneath & beside the island
+    const shardCount = opts.shards ?? 4;
+    for (let s = 0; s < shardCount; s++) {
+      const a = rng() * Math.PI * 2;
+      const d = radius * (0.95 + rng() * 0.68);
+      const sy = cy - depth * (0.22 + rng() * 0.68);
+      const sr = 0.55 + rng() * 1.15;
+      mb.addIcoSphere(cx + Math.cos(a) * d, sy, cz + Math.sin(a) * d, sr, sr * 1.45, sr, 0, C.rockMid, 0.04, 0, 0.28, 0.04);
+    }
+
+    // 3-tier lush low-poly autumn sky-pines on top plateau
+    const trees = opts.trees ?? 4;
+    for (let t = 0; t < trees; t++) {
+      const a = rng() * Math.PI * 2;
+      const d = radius * (0.14 + rng() * 0.48);
+      const tx = cx + Math.cos(a) * d;
+      const tz = cz + Math.sin(a) * d;
+      const ty = cy + 0.62;
+      const h = 1.8 + rng() * 1.6;
+      mb.addCylinder([tx, ty, tz], [tx, ty + h * 0.42, tz], 0.14, 0.08, 5, C.woodDark, 0, 0, 0.02);
+      const col = t % 2 === 0 ? C.pineDark : C.pineWarm;
+      mb.addCylinder([tx, ty + h * 0.30, tz], [tx, ty + h * 0.76, tz], h * 0.34, 0.06, 6, col, 0, 0, 0.04);
+      mb.addCylinder([tx, ty + h * 0.56, tz], [tx, ty + h * 1.02, tz], h * 0.27, 0.04, 6, col, 0, 0, 0.04);
+      mb.addCylinder([tx, ty + h * 0.82, tz], [tx, ty + h * 1.32, tz], h * 0.19, 0.02, 6, col, 0, 0, 0.04);
+    }
+
+    // Optional Detailed Multi-Tier Sky-Lighthouse Postal Beacon Tower + Wooden Cliffside Sky-Dock
+    if (opts.lighthouse) {
+      const lx = cx - radius * 0.18, ly = cy + 0.72, lz = cz + radius * 0.14;
+      mb.addCylinder([lx, ly, lz], [lx, ly + 1.0, lz], 1.25, 1.02, 8, C.rockWarm, 0.08, 0, 0.03);
+      mb.addCylinder([lx, ly + 0.95, lz], [lx, ly + 4.6, lz], 0.96, 0.58, 8, C.canvasShade, 0.08, 0, 0.025);
+      mb.addRing([lx, ly + 2.7, lz], [0, 1, 0], 0.74, 0.86, 0.32, 8, C.mailRed, 0.15);
+      mb.addRing([lx, ly + 4.6, lz], [0, 1, 0], 0.54, 0.98, 0.22, 8, C.ruinRust, 0.52);
+      // Glowing warm beacon lantern room with vertical iron struts & pointed copper cupola
+      mb.addCylinder([lx, ly + 4.70, lz], [lx, ly + 5.52, lz], 0.54, 0.54, 8, C.lanternGlow, 0.1, 1.42, 0.01);
+      mb.addCylinder([lx, ly + 5.52, lz], [lx, ly + 6.48, lz], 0.76, 0.04, 8, C.roofSlate, 0.48);
+      mb.addIcoSphere(lx, ly + 6.56, lz, 0.14, 0.14, 0.14, 0, C.brassBright, 0.9);
+      // Tiny wooden cliffside airship mooring pier jutting off the island rim!
+      const px = cx + radius * 0.78, py = cy + 0.38, pz = cz + radius * 0.38;
+      mb.addBox(px, py, pz, 4.2, 0.28, 1.55, C.woodWarm, 0.1, 0, 0.025, M4.rotationY(-0.45));
+      mb.addCylinder([px + 1.4, py, pz + 0.6], [px + 1.4, py + 1.5, pz + 0.6], 0.12, 0.10, 6, C.woodDark, 0.12);
+      mb.addIcoSphere(px + 1.4, py + 1.65, pz + 0.6, 0.22, 0.22, 0.22, 0, C.lanternGlow, 0.1, 1.15);
+    }
+
+    // Optional Cascading Mist Waterfall off the island cliff
+    if (opts.waterfall) {
+      const wa = opts.waterfallAngle ?? 0.6;
+      const wx = cx + Math.cos(wa) * radius * 0.94;
+      const wz = cz + Math.sin(wa) * radius * 0.94;
+      const nx = -Math.sin(wa) * 0.68;
+      const nz = Math.cos(wa) * 0.68;
+      mb.addQuad(
+        [wx - nx, cy + 0.12, wz - nz],
+        [wx + nx, cy + 0.12, wz + nz],
+        [wx + nx * 1.45, cy - depth * 1.18, wz + nz * 1.45],
+        [wx - nx * 1.45, cy - depth * 1.18, wz - nz * 1.45],
+        C.waterfall, 0.1, 0.28, 0.02
+      );
+    }
+  }
+
+  function buildWorldLandmarks() {
+    const mb = new MeshBuilder(7788);
+    const rng = createRng(9911);
+
+    // 1. HERO BACKGROUND ISLAND + COLOSSAL EMBEDDED BROKEN GEAR (visible right in the golden opening vista!)
+    addFloatingIsland(mb, rng, -19, -3.5, -44, 10.5, 13.5, { trees: 7, shards: 6, lighthouse: true, waterfall: true, waterfallAngle: 0.75 });
+    // Monumental half-buried rusted steampunk cogwheel with riveted hub & brass flanges
+    const brokenTeeth1 = new Set([2, 3, 4, 11, 12, 17]);
+    const brokenSpokes1 = new Set([1, 4]);
+    mb.addGear(
+      [-11.5, 1.8, -42.5],
+      [0.34, 0.28, 0.90],
+      6.4, 8.2, 1.45, 1.35, 20,
+      C.ruinRust, 0.60,
+      { missingTeeth: brokenTeeth1, missingSpokes: brokenSpokes1 },
+      C.ruinBrass
+    );
+    // Ruined 3-pillar stone viaduct colonnade arch on the hero island
+    for (const [ax, az] of [[-24.2, -40.8], [-21.4, -40.1], [-18.6, -39.4]]) {
+      mb.addBox(ax, -1.0, az, 0.92, 4.0, 0.92, C.rockMid, 0.05);
+      mb.addBox(ax,  1.0, az, 1.25, 0.35, 1.25, C.rockWarm, 0.05);
+    }
+    mb.addBox(-21.4, 1.35, -40.1, 6.8, 0.72, 1.05, C.rockWarm, 0.05);
+
+    // 2. COLOSSAL LEVIATHAN MECHANICAL WRECKAGE (Double-Chord Lattice Truss Airship Ribcage on Left-Rear Horizon)
+    addFloatingIsland(mb, rng, -44, 2.5, -16, 11.2, 14.0, { trees: 4, shards: 6 });
+    const spineStart = [-51, 5.5, -21];
+    const spineEnd   = [-34, 11.5, -9];
+    mb.addCylinder(spineStart, spineEnd, 1.08, 0.68, 8, C.ruinIron, 0.50, 0, 0.03);
+    mb.addCylinder([-50, 7.6, -20.5], [-35.5, 12.9, -10], 0.45, 0.32, 6, C.ruinRust, 0.55);
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      const base = V3.lerp(spineStart, spineEnd, t);
+      const ribH = (5.8 + Math.sin(t * Math.PI) * 5.4) * (i === 4 ? 0.64 : 1.0);
+      for (const side of [1, -1]) {
+        const pMid = [base[0] + side * 2.3, base[1] + ribH * 0.58, base[2] - side * 3.2];
+        const pTop = [base[0] + side * 0.4, base[1] + ribH, base[2] - side * 1.1];
+        mb.addCylinder(base, pMid, 0.50, 0.36, 6, i % 2 === 0 ? C.ruinIron : C.ruinRust, 0.52);
+        // Inner parallel truss strut for realistic skeletal airframe look
+        mb.addCylinder([base[0], base[1] + 0.9, base[2]], [pMid[0] - side * 0.4, pMid[1] + 0.3, pMid[2] + side * 0.5], 0.22, 0.18, 5, C.ruinBrass, 0.58);
+        if (!(i === 5 && side === -1)) {
+          mb.addCylinder(pMid, pTop, 0.35, 0.22, 6, C.ruinBrass, 0.58);
+        }
+      }
+    }
+    // Fallen shattered turbine drum + broken rotor blades & faint glowing remnant core at prow of wreckage
+    mb.addRing([-35.5, 9.2, -10.5], [0.82, 0.32, 0.48], 2.9, 4.2, 2.9, 14, C.ruinRust, 0.62);
+    mb.addRing([-34.2, 9.7, -9.8],  [0.82, 0.32, 0.48], 3.1, 4.4, 0.55, 14, C.ruinBrass, 0.72);
+    mb.addIcoSphere(-35.5, 9.2, -10.5, 0.95, 0.95, 0.95, 0, C.fireGlow, 0.2, 0.75);
+
+    // 3. FLOATING TILTED COLOSSAL TURBINE RING (Ahead-Port Horizon, x=+34, z=-34)
+    addFloatingIsland(mb, rng, 34, -6.5, -36, 7.6, 10.0, { trees: 4, shards: 5 });
+    const turbCenter = [31, 3.2, -31];
+    const turbAxis = V3.norm([-0.55, 0.22, 0.80]);
+    mb.addRing(turbCenter, turbAxis, 6.8, 8.6, 2.3, 18, C.ruinIron, 0.55);
+    mb.addRivetedRing(V3.add(turbCenter, V3.scale(turbAxis, 1.15)), turbAxis, 7.1, 9.0, 0.52, 18, C.ruinBrass, 12, C.ruinRust, 0.74);
+    mb.addRing(V3.sub(turbCenter, V3.scale(turbAxis, 1.15)), turbAxis, 7.0, 8.8, 0.48, 18, C.ruinRust, 0.60);
+    // Jagged radial stator vanes + faint glowing core hub + broken hanging anchor chains
+    mb.addIcoSphere(turbCenter[0], turbCenter[1], turbCenter[2], 1.15, 1.15, 1.15, 1, C.lanternGlow, 0.15, 0.65);
+    for (let k = 0; k < 6; k++) {
+      if (k === 2) continue;
+      const a = (k / 6) * Math.PI * 2;
+      const pOut = [turbCenter[0] + Math.cos(a) * 7.2, turbCenter[1] + Math.sin(a) * 6.8, turbCenter[2] + Math.cos(a + 1.1) * 3.8];
+      mb.addCylinder(turbCenter, pOut, 0.40, 0.26, 6, C.ruinRust, 0.56);
+    }
+    for (let link = 0; link < 6; link++) {
+      mb.addRing([turbCenter[0] - 2.6, turbCenter[1] - 7.8 - link * 1.4, turbCenter[2] + 1.2], [link % 2, 0, 1 - (link % 2)], 0.28, 0.54, 0.26, 6, C.ruinIron, 0.52);
+    }
+
+    // 4. TWIN SKY-DOCK ARCH ISLES & LEANING MOORING GANTRY (Starboard-Front, x=+45, z=+22)
+    addFloatingIsland(mb, rng, 46, 0.5, 22, 9.8, 12.5, { trees: 6, shards: 5, waterfall: true, waterfallAngle: 2.8 });
+    addFloatingIsland(mb, rng, 36, -3.2, 33, 5.8, 8.4, { trees: 3, shards: 3 });
+    mb.addCylinder([44, 1.0, 21], [42.2, 11.4, 20.2], 0.96, 0.42, 8, C.ruinIron, 0.54);
+    mb.addCylinder([42.6, 9.8, 20.3], [36.6, 11.6, 19.2], 0.38, 0.22, 6, C.ruinBrass, 0.68);
+    mb.addCylinder([43.1, 6.2, 20.5], [38.2, 11.1, 19.5], 0.24, 0.18, 5, C.ruinRust, 0.58);
+    mb.addRing([36.6, 11.6, 19.2], [0, 1, 0], 0.4, 0.92, 0.38, 8, C.ruinRust, 0.56);
+    mb.addIcoSphere(42.2, 11.8, 20.2, 0.46, 0.46, 0.46, 1, C.lanternGlow, 0.1, 1.15);
+
+    // 5. CITADEL MESA ISLAND (Starboard-Rear Panorama, x=-14, z=+48)
+    addFloatingIsland(mb, rng, -14, 3.8, 48, 11.5, 15.0, { trees: 8, shards: 7, waterfall: true, waterfallAngle: -1.4 });
+    mb.addCylinder([-14.5, 4.4, 48.5], [-14.5, 11.4, 48.5], 2.25, 1.75, 10, C.rockWarm, 0.12);
+    mb.addRivetedRing([-14.5, 10.7, 48.5], [0, 1, 0], 1.6, 2.42, 0.68, 10, C.ruinBrass, 8, C.ruinRust, 0.68);
+    mb.addGear([-11.2, 7.6, 45.2], [0.45, 0.12, -0.88], 2.2, 3.0, 0.58, 0.55, 12, C.ruinRust, 0.6, { missingTeeth: new Set([1, 2, 7]) }, C.ruinBrass);
+
+    // 6. ACCENT FLOATING MONOLITHS & DRIFTING ROCK CLUSTERS AROUND 360°
+    addFloatingIsland(mb, rng, -39, -7.8, 29, 6.2, 9.5, { trees: 3, shards: 4 });
+    addFloatingIsland(mb, rng,  13, -9.2, 42, 5.4, 8.8, { trees: 2, shards: 3 });
+    addFloatingIsland(mb, rng,   8,  6.5, -56, 6.0, 9.0, { trees: 3, shards: 4 });
+
+    return mb.upload();
+  }
+
+  // Slowly grinding colossal ancient brass gears (animated separately in the distant ruins!)
+  function buildSpinningRuinGear(rInner, rOuter, teeth, seed, missingTeeth = []) {
+    const mb = new MeshBuilder(seed);
+    mb.addGear([0, 0, 0], [0, 0, 1], rInner, rOuter, rOuter * 0.18, rOuter * 0.17, teeth, C.ruinBrass, 0.70, {
+      missingTeeth: new Set(missingTeeth)
+    }, C.ruinRust);
+    return mb.upload();
+  }
+
+  /* ============================================================================
+   * 8. LOW-POLY CLOUDS, LOWER CLOUD SEA, WIND MOTES & DISTANT SKY-BIRDS
+   * ========================================================================== */
+  function buildCloudArchetypes() {
+    const archetypes = [];
+    for (let a = 0; a < 5; a++) {
+      const mb = new MeshBuilder(4100 + a * 71);
+      const rng = createRng(5200 + a * 37);
+      const puffs = 4 + (a % 3);
+      for (let p = 0; p < puffs; p++) {
+        const t = puffs > 1 ? p / (puffs - 1) - 0.5 : 0;
+        const px = t * (2.6 + rng() * 1.4);
+        const py = (1 - Math.abs(t) * 1.35) * (0.45 + rng() * 0.55);
+        const pz = (rng() - 0.5) * 1.25;
+        const rx = (1.15 - Math.abs(t) * 0.45) * (0.95 + rng() * 0.45);
+        const ry = rx * (0.62 + rng() * 0.25);
+        const rz = rx * (0.82 + rng() * 0.35);
+        const col = p % 3 === 0 ? C.cloudLight : p % 3 === 1 ? C.cloudMid : C.cloudLight;
+        mb.addIcoSphere(px, py, pz, rx, ry, rz, 1, col, 0.0, 0, 0.14, 0.025, 0.48);
+      }
+      archetypes.push(mb.upload());
+    }
+    return archetypes;
+  }
+
+  function buildLowerCloudSea() {
+    const mb = new MeshBuilder(6610);
+    const rng = createRng(6611);
+    // Two sweeping concentric strata of massive low-poly cloud banks far below the skyship
+    for (let ring = 0; ring < 2; ring++) {
+      const count = ring === 0 ? 18 : 26;
+      const baseR = ring === 0 ? 22 : 52;
+      const baseY = ring === 0 ? -13.5 : -17.0;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.24;
+        const rad = baseR + (rng() - 0.5) * 11;
+        const cx = Math.cos(ang) * rad;
+        const cz = Math.sin(ang) * rad;
+        const cy = baseY + (rng() - 0.5) * 4.5;
+        const sx = (ring === 0 ? 7.5 : 13.5) * (0.8 + rng() * 0.5);
+        const sy = sx * (0.30 + rng() * 0.14);
+        const sz = sx * (0.72 + rng() * 0.35);
+        const col = i % 2 === 0 ? C.cloudMid : C.cloudViolet;
+        mb.addIcoSphere(cx, cy, cz, sx, sy, sz, 1, col, 0, 0, 0.18, 0.03, 0.55);
+      }
+    }
+    // Central distant cloud floor puffs directly beneath the ship (deep below so keel has huge airy clearance)
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2 + 0.4;
+      const rad = 5 + rng() * 7;
+      mb.addIcoSphere(Math.cos(ang) * rad, -15.5 - rng() * 3.0, Math.sin(ang) * rad, 6.2, 2.2, 5.4, 1, C.cloudMid, 0, 0, 0.16, 0.025, 0.55);
+    }
+    return mb.upload();
+  }
+
+  function buildSteamPuffMesh() {
+    const mb = new MeshBuilder(8101);
+    mb.addIcoSphere(0, 0, 0, 1, 0.92, 1, 1, hexRgb('#FFF9F2'), 0.0, 0.34, 0.16, 0.022, 0.0);
+    return mb.upload();
+  }
+
+  function buildSteamRingMesh() {
+    const mb = new MeshBuilder(8102);
+    mb.addRing([0, 0, 0], [0, 1, 0], 0.62, 1.0, 0.34, 10, hexRgb('#FFF9F2'), 0.0, 0.42, 0.02);
+    return mb.upload();
+  }
+
+  function buildWindMoteMesh() {
+    const mb = new MeshBuilder(8103);
+    mb.addBox(0, 0, 0, 0.95, 0.035, 0.035, hexRgb('#FFE1B0'), 0.1, 0.55, 0.01);
+    return mb.upload();
+  }
+
+  function buildBirdMesh() {
+    const mb = new MeshBuilder(8104);
+    // Low-poly gliding sky-bird silhouette
+    mb.addTri([0.35, 0, 0], [-0.25, 0, 0], [-0.08, 0.14,  0.55], C.canvasCream, 0, 0.12, 0.01);
+    mb.addTri([0.35, 0, 0], [-0.08, 0.14, -0.55], [-0.25, 0, 0], C.canvasCream, 0, 0.12, 0.01);
+    return mb.upload();
+  }
+
+  /* ============================================================================
+   * 9. INITIALIZE ALL SCENE ASSETS & DYNAMIC PARTICLE POOLS
+   * ========================================================================== */
+  const shipStaticMesh = buildShipStatic();
+  const chimneyBaseMesh = buildChimneyBase();
+  const chimneyCapMesh = buildChimneyCap();
+  const propellerMesh = buildPropeller();
+  const boilerFlywheelMesh = buildBoilerFlywheel();
+  const anemometerMesh = buildAnemometer();
+  const rudderMesh = buildRudder();
+  const clothSystem = new DynamicClothSystem();
+
+  const landmarksMesh = buildWorldLandmarks();
+  const ruinGearLargeMesh = buildSpinningRuinGear(3.0, 4.1, 14, 7101, [5, 11]);
+  const ruinGearMedMesh = buildSpinningRuinGear(2.1, 2.9, 12, 7102, [3]);
+
+  const cloudArchetypes = buildCloudArchetypes();
+  const cloudSeaMesh = buildLowerCloudSea();
+  const steamPuffMesh = buildSteamPuffMesh();
+  const steamRingMesh = buildSteamRingMesh();
+  const windMoteMesh = buildWindMoteMesh();
+  const birdMesh = buildBirdMesh();
+
+  // Drifting floating cloud instances (kept strictly clear of the ship & camera orbit zone)
+  const cloudRng = createRng(3344);
+  const clouds = [];
+  const CLOUD_SPAN_X = 136;
+  for (let i = 0; i < 36; i++) {
+    let x = (cloudRng() - 0.5) * CLOUD_SPAN_X;
+    let y = -9.0 + cloudRng() * 22.0;
+    let z = (cloudRng() - 0.5) * 102.0;
+    // Ensure a generous unobstructed scenic corridor around the ship & default camera orbit
+    if (Math.abs(z) < 16.5 && y > -4.8 && y < 10.5) {
+      z = (z >= 0 ? 1 : -1) * (17.5 + cloudRng() * 24.0);
+    }
+    const scale = 1.35 + cloudRng() * 2.45;
+    clouds.push({
+      mesh: cloudArchetypes[i % cloudArchetypes.length],
+      x, y, z,
+      baseY: y,
+      scale,
+      speed: (1.15 + cloudRng() * 1.45) * (0.75 + (1 / scale) * 0.4),
+      rotY: cloudRng() * Math.PI * 2,
+      bobPhase: cloudRng() * Math.PI * 2
+    });
+  }
+
+  // Sunlit wind streaks / golden atmospheric motes
+  const moteRng = createRng(4455);
+  const windMotes = [];
+  for (let i = 0; i < 64; i++) {
+    windMotes.push({
+      x: (moteRng() - 0.5) * 44,
+      y: -5.5 + moteRng() * 14.5,
+      z: (moteRng() - 0.5) * 34,
+      speed: 4.5 + moteRng() * 5.2,
+      scale: 0.45 + moteRng() * 0.9
+    });
+  }
+
+  // Distant circling sky-birds near floating islands
+  const birdRng = createRng(5566);
+  const birds = [];
+  const flockCenters = [
+    [-19, 3.8, -40, 9.5],
+    [ 34, 4.0, -30, 8.5],
+    [-14, 10.0, 44, 10.5]
+  ];
+  for (const [fx, fy, fz, fr] of flockCenters) {
+    for (let b = 0; b < 4; b++) {
+      birds.push({
+        cx: fx, cy: fy + (birdRng() - 0.5) * 2.4, cz: fz,
+        radius: fr + (birdRng() - 0.5) * 3.0,
+        angle: birdRng() * Math.PI * 2,
+        speed: 0.22 + birdRng() * 0.12,
+        flapPhase: birdRng() * Math.PI * 2
+      });
+    }
+  }
+
+  // Chimney Steam Puff Particle Pool (Ambient trail + Click burst + Expanding rings)
+  const steamParticles = [];
+  const steamRng = createRng(8899);
+
+  function spawnSteamPuff(worldOrigin, isBurst, idx = 0, total = 1) {
+    const spread = isBurst ? 0.92 : 0.28;
+    const angle = isBurst ? (idx / total) * Math.PI * 2 + steamRng() * 0.6 : steamRng() * Math.PI * 2;
+    const radial = isBurst ? (0.45 + steamRng() * 1.45) : (steamRng() * 0.26);
+    steamParticles.push({
+      type: 'puff',
+      x: worldOrigin[0] + (steamRng() - 0.5) * spread * 0.45,
+      y: worldOrigin[1] + (isBurst ? steamRng() * 0.28 : 0.04),
+      z: worldOrigin[2] + (steamRng() - 0.5) * spread * 0.45,
+      vx: -0.65 - (isBurst ? steamRng() * 1.1 : 0.35) + Math.cos(angle) * radial * 0.7,
+      vy: isBurst ? (2.6 + steamRng() * 2.5) : (1.15 + steamRng() * 0.45),
+      vz: Math.sin(angle) * radial,
+      age: 0,
+      maxAge: isBurst ? (2.2 + steamRng() * 1.35) : (2.6 + steamRng() * 0.9),
+      startScale: isBurst ? (0.24 + steamRng() * 0.22) : (0.18 + steamRng() * 0.08),
+      endScale: isBurst ? (1.05 + steamRng() * 0.72) : (0.78 + steamRng() * 0.34),
+      maxAlpha: isBurst ? 0.92 : 0.76,
+      rx: steamRng() * Math.PI * 2,
+      ry: steamRng() * Math.PI * 2,
+      rz: steamRng() * Math.PI * 2,
+      vrx: (steamRng() - 0.5) * 1.4,
+      vry: (steamRng() - 0.5) * 1.4
+    });
+  }
+
+  function spawnSteamRing(worldOrigin) {
+    steamParticles.push({
+      type: 'ring',
+      x: worldOrigin[0],
+      y: worldOrigin[1] + 0.08,
+      z: worldOrigin[2],
+      vx: -0.55,
+      vy: 3.15,
+      vz: 0,
+      age: 0,
+      maxAge: 1.55,
+      startScale: 0.32,
+      endScale: 1.65,
+      maxAlpha: 0.85,
+      rx: 0.12,
+      ry: 0,
+      rz: 0.18,
+      vrx: 0,
+      vry: 0.7
+    });
+  }
+
+  /* ============================================================================
+   * 10. RAYCASTING & INTERACTIVE PICKING (Chimney & Sails in Ship-Local Space)
+   * ========================================================================== */
+  function rayIntersectsTri(orig, dir, v0, v1, v2) {
+    const eps = 1e-6;
+    const e1 = V3.sub(v1, v0);
+    const e2 = V3.sub(v2, v0);
+    const pvec = V3.cross(dir, e2);
+    const det = V3.dot(e1, pvec);
+    if (Math.abs(det) < eps) return null;
+    const invDet = 1 / det;
+    const tvec = V3.sub(orig, v0);
+    const u = V3.dot(tvec, pvec) * invDet;
+    if (u < 0 || u > 1) return null;
+    const qvec = V3.cross(tvec, e1);
+    const v = V3.dot(dir, qvec) * invDet;
+    if (v < 0 || u + v > 1) return null;
+    const t = V3.dot(e2, qvec) * invDet;
+    return t > 0 ? t : null;
+  }
+
+  function rayIntersectsAABB(orig, dir, minB, maxB) {
+    let tmin = -Infinity;
+    let tmax = Infinity;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(dir[i]) < 1e-7) {
+        if (orig[i] < minB[i] || orig[i] > maxB[i]) return null;
+      } else {
+        const inv = 1 / dir[i];
+        let t1 = (minB[i] - orig[i]) * inv;
+        let t2 = (maxB[i] - orig[i]) * inv;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) return null;
+      }
+    }
+    return tmax >= 0 ? Math.max(tmin, 0) : null;
+  }
+
+  function screenToWorldRay(clientX, clientY, invViewProj, camPos) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const farWorld = M4.transformPoint(invViewProj, [nx, ny, 1]);
+    return {
+      origin: camPos,
+      dir: V3.norm(V3.sub(farWorld, camPos))
+    };
+  }
+
+  function pickInteractiveTarget(clientX, clientY) {
+    if (!state.invViewProj || !state.invShipMatrix) return null;
+    const worldRay = screenToWorldRay(clientX, clientY, state.invViewProj, state.camPos);
+    // Transform ray into ship-local space for exact alignment during bobbing animation
+    const orig = M4.transformPoint(state.invShipMatrix, worldRay.origin);
+    const dir = V3.norm(M4.transformDir(state.invShipMatrix, worldRay.dir));
+
+    let bestDist = Infinity;
+    let bestHit = null;
+
+    // 1. Chimney stack + crown + boiler top generous AABB (matches taller chimney at x = -0.94)
+    const tChimney = rayIntersectsAABB(orig, dir, [-1.48, 1.05, -0.54], [-0.42, 3.98, 0.54]);
+    if (tChimney !== null && tChimney < bestDist) {
+      bestDist = tChimney;
+      bestHit = 'chimney';
+    }
+
+    // 2. Exact ray-triangle hit on all live dynamic sail meshes (open sails + furled canvas rolls!)
+    const tris = clothSystem.hitTriangles;
+    for (let i = 0; i < tris.length; i++) {
+      const tri = tris[i];
+      const t = rayIntersectsTri(orig, dir, tri[0], tri[1], tri[2]);
+      if (t !== null && t < bestDist) {
+        bestDist = t;
+        bestHit = 'sail';
+      }
+    }
+
+    // 3. Extra generous yardarm & furled sail bounding boxes so re-opening furled sails is effortless
+    const sailPads = [
+      [[0.78, 3.04, -2.42], [1.62, 3.68, 2.42]], // Main lower yardarm / furled roll
+      [[0.80, 4.72, -1.68], [1.56, 5.28, 1.68]], // Main upper yardarm / furled roll
+      [[-2.82, 2.20, -0.35], [-2.16, 4.18, 0.35]] // Mizzen spanker mast / furled roll
+    ];
+    for (const [mn, mx] of sailPads) {
+      const tPad = rayIntersectsAABB(orig, dir, mn, mx);
+      if (tPad !== null && tPad < bestDist) {
+        bestDist = tPad;
+        bestHit = 'sail';
+      }
+    }
+
+    return bestHit;
+  }
+
+  /* ============================================================================
+   * 11. APPLICATION STATE, CAMERA ORBIT & INTERACTIONS
+   * ========================================================================== */
+  // Low golden-orange sunset orb peeking right beside the distant giant gears
+  const SUN_DIR = V3.norm([-0.16, 0.045, -0.985]);
+
+  const state = {
+    // Camera orbit angles (radians) & smooth targets — frames chimney, sails & giant ruins cleanly!
+    azimuth: 0.54,
+    targetAzimuth: 0.54,
+    elevation: 0.19,
+    targetElevation: 0.19,
+    distance: 14.5,
+    targetDistance: 14.5,
+
+    // Ship animation states
+    sailsOpen: true,
+    sailDeploy: 1.0,
+    chimneyPulse: 0.0,
+    chimneyCapAngle: 0.0,
+    chimneyCapVel: 0.0,
+    shipRecoilY: 0.0,
+    shipRecoilVel: 0.0,
+    ambientSmokeTimer: 0.0,
+
+    // Hover & pointer state
+    hoveredTarget: null,
+    chimneyHoverGlow: 0.0,
+    sailHoverGlow: 0.0,
+    pointerDown: false,
+    isDragging: false,
+    downX: 0,
+    downY: 0,
+    lastX: 0,
+    lastY: 0,
+    pinchDist: 0,
+
+    // Cached matrices for picking
+    camPos: [0, 0, 14],
+    invViewProj: M4.identity(),
+    shipMatrix: M4.identity(),
+    invShipMatrix: M4.identity()
+  };
+
+  function triggerChimneyBurst() {
+    state.chimneyPulse = 1.0;
+    state.chimneyCapVel = 10.5;
+    state.shipRecoilVel = -1.55;
+    // Compute current world coordinates of the chimney mouth [-0.94, 3.76, 0]
+    const mouthWorld = M4.transformPoint(state.shipMatrix, [-0.94, 3.76, 0]);
+    const burstCount = 26;
+    for (let i = 0; i < burstCount; i++) {
+      spawnSteamPuff(mouthWorld, true, i, burstCount);
+    }
+    spawnSteamRing(mouthWorld);
+    spawnSteamRing([mouthWorld[0], mouthWorld[1] + 0.38, mouthWorld[2]]);
+  }
+
+  function toggleSails() {
+    state.sailsOpen = !state.sailsOpen;
+    sailStatusEl.textContent = state.sailsOpen ? '已张开' : '已收起';
+    sailStatusEl.classList.toggle('furled', !state.sailsOpen);
+  }
+
+  function updateHoverUI(clientX, clientY) {
+    if (state.isDragging) {
+      hoverPill.classList.remove('visible');
+      canvas.classList.remove('interactive');
+      return;
+    }
+    const hit = pickInteractiveTarget(clientX, clientY);
+    state.hoveredTarget = hit;
+    if (hit) {
+      canvas.classList.add('interactive');
+      hoverPill.textContent = hit === 'chimney'
+        ? '点击烟囱 · 喷出蒸汽'
+        : (state.sailsOpen ? '点击船帆 · 收起船帆' : '点击船帆 · 张开船帆');
+      const px = Math.min(clientX + 16, window.innerWidth - 170);
+      const py = Math.max(clientY - 34, 14);
+      hoverPill.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+      hoverPill.classList.add('visible');
+    } else {
+      canvas.classList.remove('interactive');
+      hoverPill.classList.remove('visible');
+    }
+  }
+
+  // Mouse & Pointer events
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    state.pointerDown = true;
+    state.isDragging = false;
+    state.downX = state.lastX = e.clientX;
+    state.downY = state.lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (state.pointerDown) {
+      const dx = e.clientX - state.lastX;
+      const dy = e.clientY - state.lastY;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+
+      if (!state.isDragging && Math.hypot(e.clientX - state.downX, e.clientY - state.downY) > 5) {
+        state.isDragging = true;
+        canvas.classList.add('dragging');
+        canvas.classList.remove('interactive');
+        hoverPill.classList.remove('visible');
+      }
+
+      if (state.isDragging) {
+        // Full unrestricted 360° horizontal orbit + generous vertical viewing arc
+        state.targetAzimuth -= dx * 0.0072;
+        state.targetElevation = clamp(state.targetElevation + dy * 0.0062, -1.08, 1.24);
+      }
+    } else if (e.pointerType === 'mouse') {
+      updateHoverUI(e.clientX, e.clientY);
+    }
+  });
+
+  function handlePointerEnd(e) {
+    if (!state.pointerDown) return;
+    const wasDrag = state.isDragging;
+    state.pointerDown = false;
+    state.isDragging = false;
+    canvas.classList.remove('dragging');
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    if (!wasDrag) {
+      const hit = pickInteractiveTarget(e.clientX, e.clientY);
+      if (hit === 'chimney') {
+        triggerChimneyBurst();
+      } else if (hit === 'sail') {
+        toggleSails();
+      }
+      if (e.pointerType === 'mouse') updateHoverUI(e.clientX, e.clientY);
+    }
+  }
+
+  canvas.addEventListener('pointerup', handlePointerEnd);
+  canvas.addEventListener('pointercancel', handlePointerEnd);
+  canvas.addEventListener('pointerleave', () => {
+    state.hoveredTarget = null;
+    hoverPill.classList.remove('visible');
+    canvas.classList.remove('interactive');
+  });
+
+  // Smooth Mouse Wheel Zoom
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomStep = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 0.0115;
+    state.targetDistance = clamp(state.targetDistance * (1 + zoomStep), 7.2, 27.5);
+  }, { passive: false });
+
+  // Pinch Zoom for Touch Screens
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      state.isDragging = true;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      state.pinchDist = Math.hypot(dx, dy);
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && state.pinchDist > 0) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const cur = Math.hypot(dx, dy);
+      const ratio = state.pinchDist / Math.max(cur, 1);
+      state.targetDistance = clamp(state.targetDistance * ratio, 7.2, 27.5);
+      state.pinchDist = cur;
+    }
+  }, { passive: true });
+
+  // Responsive Viewport Sizing
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ============================================================================
+   * 12. RENDER HELPERS & MAIN 60FPS ANIMATION LOOP
+   * ========================================================================== */
+  const STRIDE_BYTES = STRIDE_FLOATS * 4;
+
+  function drawMesh(mesh, modelMat, opts = {}) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+    gl.vertexAttribPointer(worldLoc.aPos, 3, gl.FLOAT, false, STRIDE_BYTES, 0);
+    gl.vertexAttribPointer(worldLoc.aNorm, 3, gl.FLOAT, false, STRIDE_BYTES, 12);
+    gl.vertexAttribPointer(worldLoc.aColor, 3, gl.FLOAT, false, STRIDE_BYTES, 24);
+    gl.vertexAttribPointer(worldLoc.aMat, 2, gl.FLOAT, false, STRIDE_BYTES, 36);
+
+    gl.uniformMatrix4fv(worldLoc.uModel, false, modelMat);
+    gl.uniform1f(worldLoc.uAlpha, opts.alpha ?? 1.0);
+    gl.uniform1f(worldLoc.uHighlight, opts.highlight ?? 0.0);
+    gl.uniform1f(worldLoc.uEmissiveBoost, opts.emissiveBoost ?? 0.0);
+    gl.uniform1f(worldLoc.uFogScale, opts.fogScale ?? 1.0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.vertexCount);
+  }
+
+  // Pre-seed a gentle curling trail of ambient chimney smoke so the opening frame is immediately alive!
+  {
+    for (let i = 0; i < 8; i++) {
+      const age = i * 0.30;
+      steamParticles.push({
+        type: 'puff',
+        x: -0.94 - age * 0.92,
+        y: 3.76 + age * 0.98,
+        z: (steamRng() - 0.5) * 0.35,
+        vx: -0.95,
+        vy: 1.12,
+        vz: (steamRng() - 0.5) * 0.22,
+        age,
+        maxAge: 2.8,
+        startScale: 0.20,
+        endScale: 0.88,
+        maxAlpha: 0.82,
+        rx: i * 0.7, ry: i * 1.1, rz: 0,
+        vrx: 0.4, vry: 0.5
+      });
+    }
+  }
+
+  const IDENTITY_MAT = M4.identity();
+  let lastTime = performance.now();
+  let elapsed = 0;
+
+  function frame(now) {
+    const dt = Math.min((now - lastTime) * 0.001, 0.05);
+    lastTime = now;
+    elapsed += dt;
+
+    // --- A. Smooth Camera Damping ---
+    const damp = 1 - Math.exp(-10 * dt);
+    state.azimuth = lerp(state.azimuth, state.targetAzimuth, damp);
+    state.elevation = lerp(state.elevation, state.targetElevation, damp);
+    state.distance = lerp(state.distance, state.targetDistance, damp);
+
+    const lookTarget = [0.25, 1.35, 0];
+    const cosEl = Math.cos(state.elevation);
+    const camX = lookTarget[0] + state.distance * Math.sin(state.azimuth) * cosEl;
+    const camY = lookTarget[1] + state.distance * Math.sin(state.elevation);
+    const camZ = lookTarget[2] + state.distance * Math.cos(state.azimuth) * cosEl;
+    state.camPos = [camX, camY, camZ];
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = M4.perspective((46 * Math.PI) / 180, aspect, 0.25, 260);
+    const view = M4.lookAt(state.camPos, lookTarget, [0, 1, 0]);
+    const viewProj = M4.multiply(proj, view);
+    state.invViewProj = M4.invert(viewProj);
+
+    // --- B. Ship Buoyant Floating Bob & Interactive Physics ---
+    const sailTarget = state.sailsOpen ? 1.0 : 0.0;
+    state.sailDeploy = lerp(state.sailDeploy, sailTarget, 1 - Math.exp(-5.4 * dt));
+
+    // Spring damper for chimney cap & ship recoil impulse
+    state.chimneyCapVel += (-26.0 * state.chimneyCapAngle - 5.2 * state.chimneyCapVel) * dt;
+    state.chimneyCapAngle = Math.max(0, state.chimneyCapAngle + state.chimneyCapVel * dt);
+    if (state.chimneyCapAngle === 0 && state.chimneyCapVel < 0) state.chimneyCapVel = -state.chimneyCapVel * 0.25;
+
+    state.shipRecoilVel += (-18.0 * state.shipRecoilY - 4.8 * state.shipRecoilVel) * dt;
+    state.shipRecoilY += state.shipRecoilVel * dt;
+    state.chimneyPulse = Math.max(0, state.chimneyPulse - dt * 1.15);
+
+    // Hover highlight smoothing
+    state.chimneyHoverGlow = lerp(state.chimneyHoverGlow, state.hoveredTarget === 'chimney' ? 1 : 0, 1 - Math.exp(-12 * dt));
+    state.sailHoverGlow = lerp(state.sailHoverGlow, state.hoveredTarget === 'sail' ? 1 : 0, 1 - Math.exp(-12 * dt));
+
+    const bobY = Math.sin(elapsed * 1.35) * 0.34 + Math.sin(elapsed * 2.15 + 0.8) * 0.07 + state.shipRecoilY;
+    const rollX = Math.sin(elapsed * 1.05 + 0.4) * 0.048;
+    const pitchZ = Math.cos(elapsed * 1.35) * 0.028 + state.shipRecoilY * 0.08;
+    const yawY = Math.sin(elapsed * 0.62) * 0.022;
+    state.shipMatrix = M4.compose(0, bobY, 0, rollX, yawY, pitchZ);
+    state.invShipMatrix = M4.invert(state.shipMatrix);
+
+    // Update dynamic billowing/furling sails geometry
+    clothSystem.update(elapsed, state.sailDeploy);
+
+    // --- C. Ambient Chimney Smoke + Particle Integration ---
+    const windSpeedMult = lerp(0.72, 1.24, state.sailDeploy);
+    state.ambientSmokeTimer += dt;
+    if (state.ambientSmokeTimer >= 0.28) {
+      state.ambientSmokeTimer -= 0.28;
+      const mouthWorld = M4.transformPoint(state.shipMatrix, [-0.94, 3.74, 0]);
+      spawnSteamPuff(mouthWorld, false);
+    }
+
+    for (let i = steamParticles.length - 1; i >= 0; i--) {
+      const p = steamParticles[i];
+      p.age += dt;
+      if (p.age >= p.maxAge) {
+        steamParticles.splice(i, 1);
+        continue;
+      }
+      // Air drag slows initial upward burst and carries steam gently backward along slipstream
+      const drag = Math.exp(-1.45 * dt);
+      p.vx = lerp(-1.55 * windSpeedMult, p.vx, drag);
+      p.vy = lerp(0.55, p.vy, Math.exp(-1.25 * dt));
+      p.vz *= drag;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.rx += p.vrx * dt;
+      p.ry += p.vry * dt;
+    }
+
+    // Drift surrounding clouds smoothly across the sky
+    const halfSpan = CLOUD_SPAN_X * 0.5;
+    for (let i = 0; i < clouds.length; i++) {
+      const cl = clouds[i];
+      cl.x -= cl.speed * windSpeedMult * dt;
+      if (cl.x < -halfSpan) cl.x += CLOUD_SPAN_X;
+      cl.y = cl.baseY + Math.sin(elapsed * 0.42 + cl.bobPhase) * 0.28;
+    }
+
+    // Drift wind motes
+    for (let i = 0; i < windMotes.length; i++) {
+      const m = windMotes[i];
+      m.x -= m.speed * windSpeedMult * dt;
+      if (m.x < -22) m.x += 44;
+    }
+
+    // Update distant gliding sky-birds
+    for (let i = 0; i < birds.length; i++) {
+      birds[i].angle += birds[i].speed * dt;
+    }
+
+    /* ------------------------------------------------------------------------
+     * PASS 1: PROCEDURAL SKY DOME
+     * ---------------------------------------------------------------------- */
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+
+    gl.useProgram(skyProgram);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+    gl.enableVertexAttribArray(skyLoc.aPos);
+    gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix4fv(skyLoc.uInvViewProj, false, state.invViewProj);
+    gl.uniform3fv(skyLoc.uCamPos, state.camPos);
+    gl.uniform3fv(skyLoc.uSunDir, SUN_DIR);
+    gl.uniform1f(skyLoc.uTime, elapsed);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    /* ------------------------------------------------------------------------
+     * PASS 2: OPAQUE 3D WORLD (Islands, Mechanical Ruins, Clouds, Airship)
+     * ---------------------------------------------------------------------- */
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.useProgram(worldProgram);
+    gl.enableVertexAttribArray(worldLoc.aPos);
+    gl.enableVertexAttribArray(worldLoc.aNorm);
+    gl.enableVertexAttribArray(worldLoc.aColor);
+    gl.enableVertexAttribArray(worldLoc.aMat);
+    gl.uniformMatrix4fv(worldLoc.uViewProj, false, viewProj);
+    gl.uniform3fv(worldLoc.uCamPos, state.camPos);
+    gl.uniform3fv(worldLoc.uSunDir, SUN_DIR);
+
+    // 2.1 Distant Floating Islands & Mechanical Ruins
+    drawMesh(landmarksMesh, IDENTITY_MAT, { fogScale: 1.0 });
+
+    // Slowly grinding companion gears embedded in the ancient ruins
+    const gearMat1 = M4.compose(-14.6, 5.4, -39.2, 0.25, 0.36, elapsed * 0.14);
+    drawMesh(ruinGearLargeMesh, gearMat1, { fogScale: 1.0 });
+
+    const gearMat2 = M4.compose(31.0, 3.2, -31.0, 0.22, -0.60, -elapsed * 0.18);
+    drawMesh(ruinGearMedMesh, gearMat2, { fogScale: 1.0 });
+
+    // 2.2 Lower Cloud Sea & Surrounding Drifting Clouds
+    const seaDrift = M4.compose(0, Math.sin(elapsed * 0.22) * 0.35, 0, 0, elapsed * 0.0045, 0);
+    drawMesh(cloudSeaMesh, seaDrift, { fogScale: 0.92 });
+
+    for (let i = 0; i < clouds.length; i++) {
+      const cl = clouds[i];
+      // Smoothly shrink clouds near far wrap boundaries OR if very close to the camera lens
+      const edgeFade = smoothstep(halfSpan, halfSpan - 16, Math.abs(cl.x));
+      const camDist = Math.hypot(cl.x - camX, cl.y - camY, cl.z - camZ);
+      const camClear = smoothstep(7.5, 14.5, camDist);
+      const sc = cl.scale * edgeFade * camClear;
+      if (sc <= 0.02) continue;
+      const cMat = M4.compose(cl.x, cl.y, cl.z, 0, cl.rotY, 0, sc, sc, sc);
+      drawMesh(cl.mesh, cMat, { fogScale: 0.95 });
+    }
+
+    // 2.3 Distant Gliding Sky-Birds
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      const bx = b.cx + Math.cos(b.angle) * b.radius;
+      const bz = b.cz + Math.sin(b.angle) * b.radius;
+      const by = b.cy + Math.sin(elapsed * 1.4 + b.flapPhase) * 0.45;
+      const heading = -b.angle - Math.PI * 0.5;
+      const bank = Math.sin(elapsed * 4.8 + b.flapPhase) * 0.28;
+      const bMat = M4.compose(bx, by, bz, bank, heading, 0, 0.9, 0.9, 0.9);
+      drawMesh(birdMesh, bMat, { fogScale: 0.85 });
+    }
+
+    // 2.4 Hero Floating Mail Ship Static Hull, Cabin, Masts & Outriggers
+    drawMesh(shipStaticMesh, state.shipMatrix, { fogScale: 0.55 });
+
+    // Interactive Chimney Base + Hinged Damper Cap
+    const chimneyHighlight = Math.max(state.chimneyHoverGlow * 0.65, state.chimneyPulse * 0.55);
+    drawMesh(chimneyBaseMesh, state.shipMatrix, {
+      highlight: chimneyHighlight,
+      emissiveBoost: state.chimneyPulse * 1.25,
+      fogScale: 0.55
+    });
+
+    const capLocal = M4.multiply(
+      M4.translation(-0.60, 3.74, 0),
+      M4.rotationZ(-state.chimneyCapAngle)
+    );
+    drawMesh(chimneyCapMesh, M4.multiply(state.shipMatrix, capLocal), {
+      highlight: chimneyHighlight,
+      fogScale: 0.55
+    });
+
+    // Spinning Port & Starboard 5-Blade Brass Lift-Propellers + Tail Propeller + Boiler Flywheels + Anemometer!
+    const propSpeed = lerp(9.5, 13.5, state.sailDeploy) + state.chimneyPulse * 5.0;
+    for (const side of [1, -1]) {
+      const propLocal = M4.multiply(
+        M4.translation(0.56, -0.06, side * 2.28),
+        M4.rotationX(elapsed * propSpeed * side)
+      );
+      drawMesh(propellerMesh, M4.multiply(state.shipMatrix, propLocal), { fogScale: 0.55 });
+
+      // Exposed spinning brass drive flywheels on both boiler flanks
+      const fwLocal = M4.multiply(
+        M4.translation(-1.14, 0.90, side * 0.52),
+        M4.rotationZ(-elapsed * (2.8 + state.chimneyPulse * 6.5))
+      );
+      drawMesh(boilerFlywheelMesh, M4.multiply(state.shipMatrix, fwLocal), { fogScale: 0.55 });
+    }
+    const tailPropLocal = M4.multiply(
+      M4.translation(-3.18, -0.18, 0),
+      M4.multiply(M4.rotationX(-elapsed * propSpeed * 1.15), M4.scaling(0.68, 0.68, 0.68))
+    );
+    drawMesh(propellerMesh, M4.multiply(state.shipMatrix, tailPropLocal), { fogScale: 0.55 });
+
+    // Spinning brass anemometer wind-cups atop the stern cabin skylight cupola
+    const anemoLocal = M4.multiply(
+      M4.translation(-2.02, 2.42, 0),
+      M4.rotationY(elapsed * lerp(2.2, 4.4, state.sailDeploy))
+    );
+    drawMesh(anemometerMesh, M4.multiply(state.shipMatrix, anemoLocal), { fogScale: 0.55 });
+
+    // Gently Swaying Rib-Framed Stern Air-Rudder
+    const rudderSwing = Math.sin(elapsed * 1.45) * 0.14;
+    const rudderLocal = M4.multiply(
+      M4.translation(-3.12, 0.24, 0),
+      M4.rotationY(rudderSwing)
+    );
+    drawMesh(rudderMesh, M4.multiply(state.shipMatrix, rudderLocal), { fogScale: 0.55 });
+
+    // Dynamic Billowing / Furling Canvas Sails & Masthead Pennant
+    drawMesh(clothSystem, state.shipMatrix, {
+      highlight: state.sailHoverGlow * 0.58,
+      fogScale: 0.55
+    });
+
+    /* ------------------------------------------------------------------------
+     * PASS 3: TRANSPARENT LAYER (Wind Motes & Depth-Sorted Billowing Steam)
+     * ---------------------------------------------------------------------- */
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+
+    // Subtle sunlit wind streaks drifting past
+    for (let i = 0; i < windMotes.length; i++) {
+      const m = windMotes[i];
+      const fade = smoothstep(22, 14, Math.abs(m.x)) * 0.34;
+      if (fade <= 0.01) continue;
+      const mMat = M4.compose(m.x, m.y, m.z, 0, 0, 0, m.scale * windSpeedMult, 1, 1);
+      drawMesh(windMoteMesh, mMat, { alpha: fade, fogScale: 0.4 });
+    }
+
+    // Sort steam particles back-to-front for crisp alpha layering
+    steamParticles.sort((a, b) => {
+      const da = (a.x - camX) ** 2 + (a.y - camY) ** 2 + (a.z - camZ) ** 2;
+      const db = (b.x - camX) ** 2 + (b.y - camY) ** 2 + (b.z - camZ) ** 2;
+      return db - da;
+    });
+
+    for (let i = 0; i < steamParticles.length; i++) {
+      const p = steamParticles[i];
+      const t = clamp(p.age / p.maxAge, 0, 1);
+      const scaleEase = 1 - Math.pow(1 - t, 2.2);
+      const sc = lerp(p.startScale, p.endScale, scaleEase);
+      const fadeIn = smoothstep(0.0, 0.12, t);
+      const fadeOut = 1 - smoothstep(0.45, 1.0, t);
+      const alpha = p.maxAlpha * fadeIn * fadeOut;
+      if (alpha <= 0.01) continue;
+
+      const pMat = M4.compose(p.x, p.y, p.z, p.rx, p.ry, p.rz, sc, sc, sc);
+      drawMesh(p.type === 'ring' ? steamRingMesh : steamPuffMesh, pMat, {
+        alpha,
+        fogScale: 0.6
+      });
+    }
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
