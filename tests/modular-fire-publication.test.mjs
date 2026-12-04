@@ -90,8 +90,10 @@ const iphoneDuoPreview = 'iphone-duo/dist/index.html';
 const iphoneDuoTitle = 'DUO · 折叠之境 — iPhone Duo 3D 交互展示';
 const theropodHallPreview = 'theropod-skeleton-hall/index.html';
 const theropodHallTitle = '自然历史博物馆 · 兽脚类骨架展厅';
+const cassetteWalkmanPreview = 'cassette-walkman/index.html';
+const cassetteWalkmanTitle = 'FIELD TP-01 · 3D 便携磁带随身听';
 // 新项目一律追加到末尾，所以这个列表只会在尾部增长。
-const appendedPreviews = [firePreview, roadsterPreview, oceanPreview, shipPreview, cubePreview, portPreview, keyboardPreview, rainPreview, basilicaPreview, townPreview, shipyardPreview, pianoPreview, trafficPreview, spiderPreview, rexPreview, starshipPreview, dataCenterPreview, moltenPreview, offroadPreview, agrasPreview, chongqingPreview, qiniandianPreview, horizonPreview, koiPondPreview, wonderlightPreview, suitcasePreview, sunsetCliffRvPreview, marineRanchPreview, celestiaPreview, hongqiaoPreview, airMailPreview, cologneCathedralPreview, iphoneDuoPreview, theropodHallPreview];
+const appendedPreviews = [firePreview, roadsterPreview, oceanPreview, shipPreview, cubePreview, portPreview, keyboardPreview, rainPreview, basilicaPreview, townPreview, shipyardPreview, pianoPreview, trafficPreview, spiderPreview, rexPreview, starshipPreview, dataCenterPreview, moltenPreview, offroadPreview, agrasPreview, chongqingPreview, qiniandianPreview, horizonPreview, koiPondPreview, wonderlightPreview, suitcasePreview, sunsetCliffRvPreview, marineRanchPreview, celestiaPreview, hongqiaoPreview, airMailPreview, cologneCathedralPreview, iphoneDuoPreview, theropodHallPreview, cassetteWalkmanPreview];
 
 function* walk(node) {
   yield node;
@@ -156,94 +158,97 @@ test('FIRELINK card keeps its preview and reproduction prompt links', () => {
 
 test('the newest project sits last in the homepage grid without displacing its predecessor', () => {
   const cards = nodes.filter(node => hasClass(node, 'card'));
-  const theropodHall = [...walk(cards.at(-1))];
+  const cassetteWalkman = [...walk(cards.at(-1))];
+  assert.equal(text(cassetteWalkman.find(node => node.tagName === 'h2')), cassetteWalkmanTitle);
+  assert.equal(coverHref(cassetteWalkman), `./${cassetteWalkmanPreview}`);
+  const theropodHall = [...walk(cards.at(-2))];
   assert.equal(text(theropodHall.find(node => node.tagName === 'h2')), theropodHallTitle);
   assert.equal(coverHref(theropodHall), `./${theropodHallPreview}`);
-  const iphoneDuo = [...walk(cards.at(-2))];
+  const iphoneDuo = [...walk(cards.at(-3))];
   assert.equal(text(iphoneDuo.find(node => node.tagName === 'h2')), iphoneDuoTitle);
   assert.equal(coverHref(iphoneDuo), `./${iphoneDuoPreview}`);
-  const cologneCathedral = [...walk(cards.at(-3))];
+  const cologneCathedral = [...walk(cards.at(-4))];
   assert.equal(text(cologneCathedral.find(node => node.tagName === 'h2')), cologneCathedralTitle);
   assert.equal(coverHref(cologneCathedral), `./${cologneCathedralPreview}`);
-  const airMail = [...walk(cards.at(-4))];
+  const airMail = [...walk(cards.at(-5))];
   assert.equal(text(airMail.find(node => node.tagName === 'h2')), airMailTitle);
   assert.equal(coverHref(airMail), `./${airMailPreview}`);
-  const hongqiao = [...walk(cards.at(-5))];
+  const hongqiao = [...walk(cards.at(-6))];
   assert.equal(text(hongqiao.find(node => node.tagName === 'h2')), hongqiaoTitle);
   assert.equal(coverHref(hongqiao), `./${hongqiaoPreview}`);
-  const celestia = [...walk(cards.at(-6))];
+  const celestia = [...walk(cards.at(-7))];
   assert.equal(text(celestia.find(node => node.tagName === 'h2')), celestiaTitle);
   assert.equal(coverHref(celestia), `./${celestiaPreview}`);
-  const marineRanch = [...walk(cards.at(-7))];
+  const marineRanch = [...walk(cards.at(-8))];
   assert.equal(text(marineRanch.find(node => node.tagName === 'h2')), marineRanchTitle);
   assert.equal(coverHref(marineRanch), `./${marineRanchPreview}`);
-  const sunsetCliffRv = [...walk(cards.at(-8))];
+  const sunsetCliffRv = [...walk(cards.at(-9))];
   assert.equal(text(sunsetCliffRv.find(node => node.tagName === 'h2')), sunsetCliffRvTitle);
   assert.equal(coverHref(sunsetCliffRv), `./${sunsetCliffRvPreview}`);
-  const suitcase = [...walk(cards.at(-9))];
+  const suitcase = [...walk(cards.at(-10))];
   assert.equal(text(suitcase.find(node => node.tagName === 'h2')), suitcaseTitle);
   assert.equal(coverHref(suitcase), `./${suitcasePreview}`);
-  const wonderlight = [...walk(cards.at(-10))];
+  const wonderlight = [...walk(cards.at(-11))];
   assert.equal(text(wonderlight.find(node => node.tagName === 'h2')), wonderlightTitle);
   assert.equal(coverHref(wonderlight), `./${wonderlightPreview}`);
-  const koiPond = [...walk(cards.at(-11))];
+  const koiPond = [...walk(cards.at(-12))];
   assert.equal(text(koiPond.find(node => node.tagName === 'h2')), koiPondTitle);
   assert.equal(coverHref(koiPond), `./${koiPondPreview}`);
-  const horizon = [...walk(cards.at(-12))];
+  const horizon = [...walk(cards.at(-13))];
   assert.equal(text(horizon.find(node => node.tagName === 'h2')), horizonTitle);
   assert.equal(coverHref(horizon), `./${horizonPreview}`);
-  const qiniandian = [...walk(cards.at(-13))];
+  const qiniandian = [...walk(cards.at(-14))];
   assert.equal(text(qiniandian.find(node => node.tagName === 'h2')), qiniandianTitle);
   assert.equal(coverHref(qiniandian), `./${qiniandianPreview}`);
-  const chongqing = [...walk(cards.at(-14))];
+  const chongqing = [...walk(cards.at(-15))];
   assert.equal(text(chongqing.find(node => node.tagName === 'h2')), chongqingTitle);
   assert.equal(coverHref(chongqing), `./${chongqingPreview}`);
-  const agras = [...walk(cards.at(-15))];
+  const agras = [...walk(cards.at(-16))];
   assert.equal(text(agras.find(node => node.tagName === 'h2')), agrasTitle);
   assert.equal(coverHref(agras), `./${agrasPreview}`);
-  const offroad = [...walk(cards.at(-16))];
+  const offroad = [...walk(cards.at(-17))];
   assert.equal(text(offroad.find(node => node.tagName === 'h2')), offroadTitle);
   assert.equal(coverHref(offroad), `./${offroadPreview}`);
-  const molten = [...walk(cards.at(-17))];
+  const molten = [...walk(cards.at(-18))];
   assert.equal(text(molten.find(node => node.tagName === 'h2')), moltenTitle);
   assert.equal(coverHref(molten), `./${moltenPreview}`);
-  const dataCenter = [...walk(cards.at(-18))];
+  const dataCenter = [...walk(cards.at(-19))];
   assert.equal(text(dataCenter.find(node => node.tagName === 'h2')), dataCenterTitle);
   assert.equal(coverHref(dataCenter), `./${dataCenterPreview}`);
-  const starship = [...walk(cards.at(-19))];
+  const starship = [...walk(cards.at(-20))];
   assert.equal(text(starship.find(node => node.tagName === 'h2')), starshipTitle);
   assert.equal(coverHref(starship), `./${starshipPreview}`);
-  const rex = [...walk(cards.at(-20))];
+  const rex = [...walk(cards.at(-21))];
   assert.equal(text(rex.find(node => node.tagName === 'h2')), rexTitle);
   assert.equal(coverHref(rex), `./${rexPreview}`);
-  const spider = [...walk(cards.at(-21))];
+  const spider = [...walk(cards.at(-22))];
   assert.equal(text(spider.find(node => node.tagName === 'h2')), spiderTitle);
   assert.equal(coverHref(spider), `./${spiderPreview}`);
-  const traffic = [...walk(cards.at(-22))];
+  const traffic = [...walk(cards.at(-23))];
   assert.equal(text(traffic.find(node => node.tagName === 'h2')), trafficTitle);
   assert.equal(coverHref(traffic), `./${trafficPreview}`);
-  const last = [...walk(cards.at(-23))];
+  const last = [...walk(cards.at(-24))];
   assert.equal(text(last.find(node => node.tagName === 'h2')), pianoTitle);
   assert.equal(coverHref(last), `./${pianoPreview}`);
 
-  const previous = [...walk(cards.at(-24))];
+  const previous = [...walk(cards.at(-25))];
   assert.equal(text(previous.find(node => node.tagName === 'h2')), shipyardTitle);
   assert.equal(coverHref(previous), `./${shipyardPreview}`);
-  const town = [...walk(cards.at(-25))];
+  const town = [...walk(cards.at(-26))];
   assert.equal(text(town.find(node => node.tagName === 'h2')), townTitle);
   assert.equal(coverHref(town), `./${townPreview}`);
-  const basilica = [...walk(cards.at(-26))];
+  const basilica = [...walk(cards.at(-27))];
   assert.equal(text(basilica.find(node => node.tagName === 'h2')), basilicaTitle);
   assert.equal(coverHref(basilica), `./${basilicaPreview}`);
-  const rain = [...walk(cards.at(-27))];
+  const rain = [...walk(cards.at(-28))];
   assert.equal(text(rain.find(node => node.tagName === 'h2')), rainTitle);
   assert.equal(coverHref(rain), `./${rainPreview}`);
-  const keyboard = [...walk(cards.at(-28))];
+  const keyboard = [...walk(cards.at(-29))];
   assert.equal(text(keyboard.find(node => node.tagName === 'h2')), keyboardTitle);
   assert.equal(coverHref(keyboard), `./${keyboardPreview}`);
 
   // 新卡片沿用全站统一的真实截图结构。
-  for (const [card, dir, label] of [[theropodHall, 'theropod-skeleton-hall', '兽脚类骨架展厅'], [iphoneDuo, 'iphone-duo', 'iPhone Duo'], [cologneCathedral, 'cologne-cathedral', '科隆大教堂'], [airMail, 'air-mail-skyship', '浮空邮船'], [hongqiao, 'hongqiao-chunshi', '虹桥春市'], [celestia, 'genshin-celestia', '天空岛'], [marineRanch, 'offshore-marine-ranch', '风渔共生'], [sunsetCliffRv, 'sunset-cliff-rv-diorama', '黄昏海崖房车营地'], [suitcase, 'style-collector-suitcase', '画风收藏箱'], [wonderlight, 'wonderlight-voxel-park', '奇光乐园'], [koiPond, 'interactive-koi-pond', '锦鲤池'], [horizon, 'horizon-05-helicopter', '地平线 05'], [qiniandian, 'temple-of-heaven-qiniandian', '祈年殿'], [chongqing, 'chongqing-8d-rain-box', '重庆 8D'], [agras, 'agras-t50-teardown', 'AGRAS T50'], [offroad, 'offroad-expedition-4x4', '荒野行者'], [molten, 'molten-salt-tower', '熔盐塔式发电站'], [dataCenter, 'data-center-dashboard', '机房运行态势'], [starship, 'starship-atlas', '星舰档案'], [rex, 'tyrant-rex', '机械霸王龙'], [spider, 'spider-teardown', '机器人蜘蛛'], [traffic, 'smart-traffic-intersection', '路序'], [last, 'largo-piano', 'LARGO'], [previous, 'steel-tide-shipyard', '钢潮入海'], [town, 'songfeng-town', '松风镇']]) {
+  for (const [card, dir, label] of [[cassetteWalkman, 'cassette-walkman', 'FIELD TP-01'], [theropodHall, 'theropod-skeleton-hall', '兽脚类骨架展厅'], [iphoneDuo, 'iphone-duo', 'iPhone Duo'], [cologneCathedral, 'cologne-cathedral', '科隆大教堂'], [airMail, 'air-mail-skyship', '浮空邮船'], [hongqiao, 'hongqiao-chunshi', '虹桥春市'], [celestia, 'genshin-celestia', '天空岛'], [marineRanch, 'offshore-marine-ranch', '风渔共生'], [sunsetCliffRv, 'sunset-cliff-rv-diorama', '黄昏海崖房车营地'], [suitcase, 'style-collector-suitcase', '画风收藏箱'], [wonderlight, 'wonderlight-voxel-park', '奇光乐园'], [koiPond, 'interactive-koi-pond', '锦鲤池'], [horizon, 'horizon-05-helicopter', '地平线 05'], [qiniandian, 'temple-of-heaven-qiniandian', '祈年殿'], [chongqing, 'chongqing-8d-rain-box', '重庆 8D'], [agras, 'agras-t50-teardown', 'AGRAS T50'], [offroad, 'offroad-expedition-4x4', '荒野行者'], [molten, 'molten-salt-tower', '熔盐塔式发电站'], [dataCenter, 'data-center-dashboard', '机房运行态势'], [starship, 'starship-atlas', '星舰档案'], [rex, 'tyrant-rex', '机械霸王龙'], [spider, 'spider-teardown', '机器人蜘蛛'], [traffic, 'smart-traffic-intersection', '路序'], [last, 'largo-piano', 'LARGO'], [previous, 'steel-tide-shipyard', '钢潮入海'], [town, 'songfeng-town', '松风镇']]) {
   const shot = card.find(node => node.tagName === 'img' && hasClass(node, 'project-shot'));
   assert.equal(attribute(shot, 'src'), `./assets/project-thumbnails/${dir}.webp`);
   assert.equal(attribute(shot, 'width'), '640');
@@ -260,7 +265,7 @@ test('README lists the same projects in the same order, newest last', () => {
   const rows = readme.split(/\r?\n/u).filter(line => line.startsWith('|') && /\]\(\.\/[a-z][\w-]+\/README\.md\)/u.test(line));
   const expectedProjects = [...existingPreviews, ...appendedPreviews].map(preview => preview.split('/')[0]);
   assert.deepEqual(rows.map(row => /\]\(\.\/([a-z][\w-]+)\/README\.md\)/u.exec(row)[1]), expectedProjects);
-  const trailingPreviews = [theropodHallPreview, iphoneDuoPreview, cologneCathedralPreview, airMailPreview, hongqiaoPreview, celestiaPreview, marineRanchPreview, sunsetCliffRvPreview, suitcasePreview, wonderlightPreview, koiPondPreview, horizonPreview, qiniandianPreview, chongqingPreview, agrasPreview, offroadPreview, moltenPreview, dataCenterPreview, starshipPreview, rexPreview, spiderPreview, trafficPreview, pianoPreview, shipyardPreview, townPreview, basilicaPreview, rainPreview, keyboardPreview];
+  const trailingPreviews = [cassetteWalkmanPreview, theropodHallPreview, iphoneDuoPreview, cologneCathedralPreview, airMailPreview, hongqiaoPreview, celestiaPreview, marineRanchPreview, sunsetCliffRvPreview, suitcasePreview, wonderlightPreview, koiPondPreview, horizonPreview, qiniandianPreview, chongqingPreview, agrasPreview, offroadPreview, moltenPreview, dataCenterPreview, starshipPreview, rexPreview, spiderPreview, trafficPreview, pianoPreview, shipyardPreview, townPreview, basilicaPreview, rainPreview, keyboardPreview];
   for (const [index, preview] of trailingPreviews.entries()) {
     const project = preview.split('/')[0];
     const row = rows.at(-1 - index);
@@ -566,4 +571,21 @@ test('theropod-skeleton-hall publication records AI model info, verbatim prompt,
   assert.ok(tagText.includes('GEMINI 4 NEON'), 'Theropod Skeleton Hall card tag must include AI model info');
   const cardDesc = text(cardNodes.find(node => node.tagName === 'p'));
   assert.ok(cardDesc.includes('Gemini 4 Neon'), 'Theropod Skeleton Hall card summary must include AI model info');
+});
+
+test('cassette-walkman publication records AI model info, verbatim prompt, and zero-dependency single-file HTML', () => {
+  const projectReadme = readFileSync(new URL('../cassette-walkman/README.md', import.meta.url), 'utf8');
+  const entry = readFileSync(new URL('../cassette-walkman/index.html', import.meta.url), 'utf8');
+  assert.match(projectReadme, /## 生成模型信息/u);
+  assert.ok(projectReadme.includes('Gemini 4 Hydrogen'));
+  assert.match(projectReadme, /## 主生成提示（原文）/u);
+  assert.ok(projectReadme.includes('做一个独立的 HTML 文件，用原生WebGL2 和手写 GLSL ES 3.00 渲染一台可交互的3D 磁带随身听。'));
+  assert.ok(entry.length > 80000, 'single-file entry must contain complete procedural WebGL2 scene');
+  assert.doesNotMatch(entry, /https?:\/\//u);
+
+  const cardNodes = cardByTitle(cassetteWalkmanTitle);
+  const tagText = text(cardNodes.find(node => hasClass(node, 'tag')));
+  assert.ok(tagText.includes('GEMINI 4 HYDROGEN'), 'Cassette Walkman card tag must include AI model info');
+  const cardDesc = text(cardNodes.find(node => node.tagName === 'p'));
+  assert.ok(cardDesc.includes('Gemini 4 Hydrogen'), 'Cassette Walkman card summary must include AI model info');
 });
