@@ -1,0 +1,22 @@
+{
+  "name": "mac-pro-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MAC//PRO · 性能之境 — Apple MacBook Pro 16-inch (2024, M4 Pro) High-Fidelity 3D Interactive Showcase & macOS Sequoia Simulation",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && node scripts/build-single.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}
