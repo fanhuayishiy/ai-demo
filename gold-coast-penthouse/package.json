@@ -1,0 +1,13 @@
+{
+  "name": "gold-coast-penthouse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.25.0",
+    "three": "0.174.0"
+  }
+}

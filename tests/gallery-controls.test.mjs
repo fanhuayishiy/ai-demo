@@ -35,7 +35,7 @@ test('gallery controls support newest-first runtime sorting, search, category fi
     // Default runtime display sorts newest projects first while static HTML stays chronological
     const cardsNewest = [...doc.querySelectorAll('.grid > .card')];
     assert.equal(cardsNewest.length, totalCards);
-    assert.ok(cardsNewest[0].querySelector('h2').textContent.includes('EUV 极紫外光刻机数字样机'));
+    assert.ok(cardsNewest[0].querySelector('h2').textContent.includes('黄金海岸 · 50 层海景复式公寓'));
     assert.ok(cardsNewest.at(-1).querySelector('h2').textContent.includes('栖居'));
     assert.equal(doc.querySelector('#gallery-visible-count').textContent, `共 ${totalCards} 个项目`);
     assert.equal(doc.querySelector('#hero-project-count').textContent, `${totalCards} 个可交互项目`);
@@ -49,7 +49,7 @@ test('gallery controls support newest-first runtime sorting, search, category fi
     doc.querySelector('[data-sort="oldest"]').click();
     const cardsOldest = [...doc.querySelectorAll('.grid > .card')];
     assert.ok(cardsOldest[0].querySelector('h2').textContent.includes('栖居'));
-    assert.ok(cardsOldest.at(-1).querySelector('h2').textContent.includes('EUV 极紫外光刻机数字样机'));
+    assert.ok(cardsOldest.at(-1).querySelector('h2').textContent.includes('黄金海岸 · 50 层海景复式公寓'));
 
     // Filter by search query
     const search = doc.querySelector('#gallery-search');
